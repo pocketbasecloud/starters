@@ -120,7 +120,7 @@ function ingest(event) {
   if (knownResendId($app, id)) return "duplicate";
   const email = resend.receivedEmail(id);
   const config = settings.current();
-  const mailbox = addresses.mailboxFor([...addresses.list(email.to), ...addresses.list(email.cc)], config.domain);
+  const mailbox = addresses.mailboxFor([...addresses.list(email.received_for), ...addresses.list(email.to), ...addresses.list(email.cc)], config.domain);
   if (!mailbox) return "not-for-this-inbox";
   const sender = addresses.parse(email.from) || { address: "unknown@invalid.example", name: String(email.from || "").slice(0, 120) };
   const headers = email.headers || {};

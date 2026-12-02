@@ -50,7 +50,6 @@ routerAdd("POST", "/app/threads/{id}/move", (e) => {
   const from = thread.getString("folder");
   mail.move(thread, String(e.requestInfo().body.folder || ""));
   e.response.header().set("HX-Trigger", JSON.stringify({ "mail-changed": true, "moved": { id: thread.id, from, to: thread.getString("folder") } }));
-  e.response.header().set("HX-Push-Url", "/");
   return e.html(200, views.empty());
 }, $apis.requireAuth("users"));
 
@@ -58,8 +57,7 @@ routerAdd("POST", "/app/threads/{id}/unread", (e) => {
   const views = require(`${__hooks}/views.js`);
   const mail = require(`${__hooks}/lib/mail.js`);
   mail.markUnread(mail.findThread(e.request.pathValue("id")));
-  e.response.header().set("HX-Trigger", "mail-changed");
-  e.response.header().set("HX-Push-Url", "/");
+  e.response.header().set("HX-Trigger", JSON.stringify({ "mail-changed": true, "closed": true }));
   return e.html(200, views.empty());
 }, $apis.requireAuth("users"));
 
@@ -77,8 +75,7 @@ routerAdd("POST", "/app/compose", (e) => {
   const views = require(`${__hooks}/views.js`);
   const mail = require(`${__hooks}/lib/mail.js`);
   const { thread } = mail.compose(e);
-  e.response.header().set("HX-Trigger", "mail-changed");
-  e.response.header().set("HX-Push-Url", `/t/${thread.id}`);
+  e.response.header().set("HX-Trigger", JSON.stringify({ "mail-changed": true, "opened": { id: thread.id } }));
   return e.html(200, views.pane($app.findRecordById("threads", thread.id)));
 }, $apis.requireAuth("users"));
 

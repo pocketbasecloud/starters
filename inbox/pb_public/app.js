@@ -121,12 +121,32 @@ function render() {
   subscribe();
 }
 
+const FILE_TOKEN_MS = 100000;
+let fileToken = { value: "", at: 0, pending: null };
+
+function currentFileToken() {
+  if (Date.now() - fileToken.at < FILE_TOKEN_MS) return Promise.resolve(fileToken.value);
+  fileToken.pending ||= pb.files.getToken({ requestKey: null }).then((value) => {
+    fileToken = { value, at: Date.now(), pending: null };
+    return value;
+  }).catch((error) => {
+    fileToken.pending = null;
+    throw error;
+  });
+  return fileToken.pending;
+}
+
 function openFile(link) {
-  pb.files.getToken().then((token) => {
+  currentFileToken().then((token) => {
     const url = new URL(link.getAttribute("href"), location.origin);
     url.searchParams.set("token", token);
     url.searchParams.set("download", "1");
-    window.open(url, "_blank", "noopener");
+    const anchor = document.createElement("a");
+    anchor.href = url.href;
+    anchor.download = "";
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
   }).catch(() => showError("Couldn't open the file. Try again."));
 }
 
@@ -184,6 +204,12 @@ document.body.addEventListener("click", (event) => {
   const folder = event.target.closest(".folder");
   if (folder) {
     goTo(folder.dataset.folder);
+    return;
+  }
+  const link = event.target.closest(".thread-link");
+  if (link && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+    event.preventDefault();
+    openThread(link.dataset.id);
     return;
   }
   if (event.target.closest("[data-shortcuts]")) {
@@ -277,10 +303,15 @@ function goTo(folder) {
   htmx.trigger(document.body, "folder-changed");
 }
 
+document.body.addEventListener("opened", (event) => history.pushState(null, "", `/t/${event.detail.id}`));
+
+document.body.addEventListener("closed", () => history.pushState(null, "", "/"));
+
 document.body.addEventListener("moved", (event) => {
   const { id, from, to } = event.detail;
-  const next = neighbourOf(id);
-  if (to !== "inbox" && next) openThread(next);
+  const next = to === "inbox" ? "" : neighbourOf(id);
+  if (next) openThread(next);
+  else history.pushState(null, "", "/");
   showToast(MOVED_LABELS[to] || "Moved", () => {
     htmx.ajax("POST", `/app/threads/${id}/move`, { values: { folder: from }, swap: "none" }).then(() => openThread(id));
   });
@@ -328,9 +359,7 @@ document.addEventListener("keydown", (event) => {
 
 const MAX_FILES = 10;
 const MAX_TOTAL_BYTES = 7 * 1024 * 1024;
-const FILE_TOKEN_MS = 100000;
 const picks = new WeakMap();
-let fileToken = { value: "", at: 0 };
 
 function sizeLabel(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -387,12 +416,6 @@ function addFiles(form, incoming) {
   }
   showError("", form);
   setPicked(form, files);
-}
-
-async function currentFileToken() {
-  if (Date.now() - fileToken.at < FILE_TOKEN_MS) return fileToken.value;
-  fileToken = { value: await pb.files.getToken(), at: Date.now() };
-  return fileToken.value;
 }
 
 async function loadThumbs(root) {
