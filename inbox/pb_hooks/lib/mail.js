@@ -188,7 +188,7 @@ function withSignature(text, signature) {
   return signature.trim() ? `${text}\n\n-- \n${signature.trim()}` : text;
 }
 
-const NO_DOMAIN = "Add your domain in the settings collection to reply and send. Until then you can receive.";
+const NO_DOMAIN = "Set your domain in the settings collection to send.";
 
 function requireSending(config) {
   if (!resend.configured()) throw new BadRequestError("Sending is off. Set RESEND_API_KEY on this PocketBase and restart it.");
@@ -356,4 +356,4 @@ function emptyTrash(days) {
   return old.length;
 }
 
-module.exports = { ID, FOLDERS, NO_DOMAIN, replyAddress, ingest, reply, compose, retry, move, markRead, markUnread, emptyTrash, findThread, findMessage };
+module.exports = { ID, FOLDERS, replyAddress, ingest, reply, compose, retry, move, markRead, markUnread, emptyTrash, findThread, findMessage };

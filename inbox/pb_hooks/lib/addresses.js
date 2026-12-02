@@ -36,7 +36,7 @@ function listField(record, field) {
 }
 
 function onDomain(address, domain) {
-  return !domain || address.endsWith(`@${domain}`);
+  return Boolean(domain) && address.endsWith(`@${domain}`);
 }
 
 function mailboxFor(recipients, domain) {

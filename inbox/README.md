@@ -38,19 +38,11 @@ same setup by hand.
 ## What you need
 
 - A Resend account.
-- To reply and send: a domain, or a subdomain such as `support.example.com`,
-  whose DNS you can edit. Receiving replaces the domain's MX records: if the
-  root domain already gets mail elsewhere (Google Workspace, Fastmail), use a
+- Your own domain, or a subdomain such as `support.example.com`, whose DNS you
+  can edit. It is required: the inbox only keeps mail sent to it and only
+  sends from it. Receiving replaces the domain's MX records: if the root
+  domain already gets mail elsewhere (Google Workspace, Fastmail), use a
   subdomain.
-
-## Try it first, without a domain
-
-Skip the domain and DNS: every Resend account has its own catch-all receiving
-address at `<id>.resend.app`. Do steps 1.3 (API key), 2a or 2b and **Finish**
-below, leaving `domain` empty. Mail you send to `anything@<id>.resend.app`
-(Resend → **Emails → Receiving → ⋯ → Receiving address**) shows up in the
-inbox. Replies and new emails stay off until you add your domain (steps 1.1
-and 1.2) and set `domain`; then you reply from `default_address@your-domain`.
 
 ## 1. Set up Resend
 
@@ -117,8 +109,8 @@ for the webhook.
 
 Open `<your address>/_/` and sign in as the superuser:
 
-1. **settings**: set `domain` to your domain (`example.com`), or leave it
-   empty to try it first. With a domain, only mail to that domain is kept. Optionally set `sender_name`, `signature`,
+1. **settings**: set `domain` to your domain (`example.com`). Until it is set,
+   no mail is kept and nothing is sent. Optionally set `sender_name`, `signature`,
    `default_address` (the *From* of new emails, `hello` by default) and
    `trash_days` (`0` keeps trash forever).
 2. Delete the sample conversation in **threads** when you like.

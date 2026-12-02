@@ -7,10 +7,4 @@
   <p class="zen-text zen-type-caption-regular" data-tone="base">Webhook URL for the <code>email.received</code> event:</p>
   <code class="webhook">{{.webhook}}</code>
 </div>
-{{else if .trying}}
-<div class="setup">
-  <p class="zen-text zen-type-body-small-bold" data-tone="strongest">Trying it out</p>
-  <p class="zen-text zen-type-body-small-regular" data-tone="base">{{if .receivingAt}}Mail to <strong>{{.receivingAt}}</strong> lands here.{{else}}Send an email to any address at your Resend receiving domain: in Resend, <strong>Emails → Receiving → ⋯ → Receiving address</strong>.{{end}}</p>
-  <p class="zen-text zen-type-caption-regular" data-tone="base">To reply and send from your own address, add your domain in Resend, then set <code>domain</code> in the settings collection.</p>
-</div>
 {{end}}

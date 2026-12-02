@@ -124,14 +124,9 @@ function inboxCount() {
   return $app.countRecords("threads", $dbx.exp("folder = 'inbox' AND received = TRUE AND unread = TRUE"));
 }
 
-function receivingDomainOf(message) {
-  const mailbox = $app.findRecordById("threads", message.getString("thread")).getString("mailbox");
-  return mailbox.replace(/^[^@]*/, "anything");
-}
-
 function sendNote(config) {
   if (!resend.configured()) return "Set RESEND_API_KEY to send.";
-  return config.domain ? "" : "Add your domain to reply and send.";
+  return config.domain ? "" : "Set your domain to send.";
 }
 
 function origin(e) {
@@ -154,15 +149,9 @@ module.exports = {
     const steps = [
       { done: resend.configured(), text: "Set RESEND_API_KEY." },
       { done: resend.webhookSecret() !== "", text: "Set RESEND_WEBHOOK_SECRET so incoming mail is accepted." },
+      { done: config.domain !== "", text: "Set your domain in the settings collection." },
     ];
-    const latest = config.domain ? [] : $app.findRecordsByFilter("messages", "direction = 'inbound' && resend_id != ''", "-created", 1, 0);
-    return fragment("setup", {
-      steps,
-      connected: steps.every((step) => step.done),
-      trying: config.domain === "",
-      receivingAt: latest.length ? receivingDomainOf(latest[0]) : "",
-      webhook: `${origin(e)}/resend/webhook`,
-    });
+    return fragment("setup", { steps, connected: steps.every((step) => step.done), webhook: `${origin(e)}/resend/webhook` });
   },
 
   folders(current) {
