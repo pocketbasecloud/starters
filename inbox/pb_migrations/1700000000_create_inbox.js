@@ -50,6 +50,11 @@ migrate((app) => {
       { type: "text", name: "sender_name", max: 80 },
       { type: "text", name: "signature", max: 1000 },
       { type: "number", name: "trash_days", min: 0, onlyInt: true },
+      { type: "text", name: "resend_api_key", max: 200, hidden: true },
+      { type: "text", name: "resend_domain_id", max: 100 },
+      { type: "text", name: "domain_status", max: 40 },
+      { type: "text", name: "resend_webhook_id", max: 100 },
+      { type: "text", name: "resend_webhook_secret", max: 200, hidden: true },
     ],
   });
   app.save(settings);

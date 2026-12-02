@@ -1,0 +1,87 @@
+<div class="thread setup-page" data-setup>
+  <header class="pane-head">
+    <button type="button" class="zen-button zen-button--icon-only pane-back" data-size="sm" data-appearance="flat" data-level="primary" data-variant="primary" aria-label="Back to mail" data-back><span class="zen-button__icon" aria-hidden="true">{{template "icon-arrow-left"}}</span></button>
+    <div class="pane-title">
+      <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">{{if .connected}}Setup{{else}}Set up Your Inbox{{end}}</h2>
+      <span class="zen-text zen-type-caption-regular" data-tone="light">{{if .connected}}Everything is connected.{{else}}A few minutes, plus however long DNS takes.{{end}}</span>
+    </div>
+  </header>
+  <div class="setup-steps">
+    <section class="step{{if .key.done}} is-done{{end}}">
+      <header class="step-head"><span class="step-mark">{{if .key.done}}{{template "icon-check"}}{{else}}1{{end}}</span><div><h3 class="zen-text zen-type-body-base-bold" data-tone="strongest">Connect Resend</h3><p class="zen-text zen-type-body-small-regular" data-tone="base">{{if .key.done}}Connected with {{.key.masked}}.{{else}}In <a href="https://resend.com/api-keys" target="_blank" rel="noopener">Resend → API Keys</a>, create a key with <strong>Full access</strong> and paste it here.{{end}}</p></div></header>
+      <form class="step-form" hx-post="/app/setup/key" hx-target="#pane" hx-disabled-elt="find button[type=submit]">
+        <div class="error-slot"></div>
+        <div class="inline-field">
+          <label class="zen-visually-hidden" for="setup-key">Resend API key</label>
+          <input id="setup-key" class="zen-type-body-base-regular" name="key" type="password" autocomplete="off" spellcheck="false" placeholder="{{if .key.done}}Paste a new key to replace it{{else}}re_…{{end}}" required>
+          <button type="submit" class="zen-button" data-size="sm" data-appearance="main" data-level="{{if .key.done}}secondary{{else}}primary{{end}}" data-variant="{{if .key.done}}secondary{{else}}primary{{end}}"><span class="zen-button__label zen-type-button-label-s">{{if .key.done}}Replace{{else}}Connect{{end}}</span></button>
+        </div>
+      </form>
+    </section>
+
+    <section class="step{{if .domain.done}} is-done{{end}}{{if not .key.done}} is-locked{{end}}">
+      <header class="step-head"><span class="step-mark">{{if .domain.done}}{{template "icon-check"}}{{else}}2{{end}}</span><div><h3 class="zen-text zen-type-body-base-bold" data-tone="strongest">Your domain</h3><p class="zen-text zen-type-body-small-regular" data-tone="base">{{if .domain.done}}{{.domain.name}} is verified.{{else if .domain.name}}Add these records at your DNS provider, then check.{{else}}The domain you receive mail on. If it already gets mail elsewhere, use a subdomain such as <code>mail.example.com</code>.{{end}}</p></div></header>
+      {{if .key.done}}
+      <form class="step-form" hx-post="/app/setup/domain" hx-target="#pane" hx-disabled-elt="find button[type=submit]">
+        <div class="error-slot"></div>
+        <div class="inline-field">
+          <label class="zen-visually-hidden" for="setup-domain">Domain</label>
+          <input id="setup-domain" class="zen-type-body-base-regular" name="domain" value="{{.domain.name}}" placeholder="example.com" autocomplete="off" spellcheck="false" required>
+          <label class="zen-visually-hidden" for="setup-sender">Your name</label>
+          <input id="setup-sender" class="zen-type-body-base-regular" name="sender_name" value="{{.domain.senderName}}" placeholder="Your name (optional)" autocomplete="name">
+          <button type="submit" class="zen-button" data-size="sm" data-appearance="main" data-level="{{if .domain.name}}secondary{{else}}primary{{end}}" data-variant="{{if .domain.name}}secondary{{else}}primary{{end}}"><span class="zen-button__label zen-type-button-label-s">{{if .domain.name}}Save{{else}}Add domain{{end}}</span></button>
+        </div>
+      </form>
+      {{if .domain.name}}
+      {{if .domain.error}}<p class="zen-text zen-type-body-small-regular step-error">{{.domain.error}}</p>{{end}}
+      {{if .domain.records}}
+      <div class="dns">
+        <div class="dns-row dns-head zen-type-caption-medium"><span>Type</span><span>Name</span><span>Value</span><span>Priority</span><span>Status</span></div>
+        {{range .domain.records}}
+        <div class="dns-row zen-type-body-small-regular">
+          <span class="dns-type">{{.type}}<small>{{.purpose}}</small></span>
+          <button type="button" class="dns-copy" data-copy="{{.name}}" title="Copy">{{.name}}</button>
+          <button type="button" class="dns-copy dns-value" data-copy="{{.value}}" title="Copy">{{.value}}</button>
+          <span>{{.priority}}</span>
+          <span class="dns-status" data-status="{{.status}}">{{.label}}</span>
+        </div>
+        {{end}}
+      </div>
+      {{end}}
+      {{if not .domain.done}}
+      <div class="step-actions">
+        <button type="button" class="zen-button" data-size="sm" data-appearance="main" data-level="primary" data-variant="primary" hx-post="/app/setup/check" hx-target="#pane" hx-disabled-elt="this"><span class="zen-button__label zen-type-button-label-s">Check DNS</span></button>
+        {{if .domain.resendUrl}}<a class="zen-text zen-type-body-small-medium" href="{{.domain.resendUrl}}" target="_blank" rel="noopener">Or let Resend add them: Auto configure ↗</a>{{end}}
+        <span class="zen-text zen-type-caption-regular" data-tone="light">Status: {{.domain.statusLabel}}. DNS can take a few minutes, sometimes hours.</span>
+      </div>
+      {{end}}
+      {{end}}
+      {{end}}
+    </section>
+
+    <section class="step{{if .webhook.done}} is-done{{end}}{{if not .key.done}} is-locked{{end}}">
+      <header class="step-head"><span class="step-mark">{{if .webhook.done}}{{template "icon-check"}}{{else}}3{{end}}</span><div><h3 class="zen-text zen-type-body-base-bold" data-tone="strongest">Receive mail</h3><p class="zen-text zen-type-body-small-regular" data-tone="base">{{if .webhook.done}}Resend sends new mail to <code>{{.webhook.url}}</code>.{{else}}Resend will tell this inbox about new mail at <code>{{.webhook.url}}</code>.{{end}}</p></div></header>
+      {{if .key.done}}
+      <form class="step-form" hx-post="/app/setup/webhook" hx-target="#pane" hx-disabled-elt="find button[type=submit]">
+        <div class="error-slot"></div>
+        {{if not .webhook.https}}<p class="zen-text zen-type-body-small-regular step-error">This page is not on a public HTTPS address, so Resend cannot reach it. Open Your Inbox at its public address to finish this step.</p>{{end}}
+        {{if .webhook.https}}<div><button type="submit" class="zen-button" data-size="sm" data-appearance="main" data-level="{{if .webhook.done}}secondary{{else}}primary{{end}}" data-variant="{{if .webhook.done}}secondary{{else}}primary{{end}}"><span class="zen-button__label zen-type-button-label-s">{{if .webhook.done}}Reconnect{{else}}Connect{{end}}</span></button></div>{{end}}
+      </form>
+      {{end}}
+    </section>
+
+    <section class="step{{if .received}} is-done{{end}}{{if not .test.ready}} is-locked{{end}}">
+      <header class="step-head"><span class="step-mark">{{if .received}}{{template "icon-check"}}{{else}}4{{end}}</span><div><h3 class="zen-text zen-type-body-base-bold" data-tone="strongest">Try it</h3><p class="zen-text zen-type-body-small-regular" data-tone="base">{{if .received}}Mail is arriving. You're all set.{{else if .test.ready}}Send a test email to {{.test.address}} and watch it arrive.{{else}}Available once the steps above are done.{{end}}</p></div></header>
+      {{if .test.ready}}
+      <form class="step-form" hx-post="/app/setup/test" hx-target="#pane" hx-disabled-elt="find button[type=submit]">
+        <div class="error-slot"></div>
+        <div class="step-actions">
+          <button type="submit" class="zen-button" data-size="sm" data-appearance="main" data-level="{{if .received}}secondary{{else}}primary{{end}}" data-variant="{{if .received}}secondary{{else}}primary{{end}}"><span class="zen-button__label zen-type-button-label-s">Send a test email</span></button>
+          {{if .received}}<button type="button" class="zen-button" data-size="sm" data-appearance="main" data-level="primary" data-variant="primary" data-back><span class="zen-button__label zen-type-button-label-s">Go to inbox</span></button>{{end}}
+        </div>
+      </form>
+      {{if and .test.sent (not .received)}}<p class="zen-text zen-type-body-small-regular waiting" hx-get="/app/setup/page?sent=1" hx-target="#pane" hx-trigger="every 3s">Sent. Waiting for it to arrive…</p>{{end}}
+      {{end}}
+    </section>
+  </div>
+</div>

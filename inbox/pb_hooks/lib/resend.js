@@ -1,12 +1,15 @@
+const settings = require(`${__hooks}/lib/settings.js`);
+
 const TIMEOUT_SECONDS = 20;
 const ATTACHMENT_PAGE = 100;
 
-function apiKey() {
-  return $os.getenv("RESEND_API_KEY");
-}
-
-function webhookSecret() {
-  return $os.getenv("RESEND_WEBHOOK_SECRET");
+class ResendError extends Error {
+  constructor(status, name, message) {
+    super(`Resend: ${message}`);
+    this.status = status;
+    this.code = name;
+    this.reason = message;
+  }
 }
 
 function apiUrl() {
@@ -14,20 +17,24 @@ function apiUrl() {
 }
 
 function configured() {
-  return apiKey() !== "";
+  return settings.current().apiKey !== "";
 }
 
-function call(method, path, body, headers) {
+function webhookSecret() {
+  return settings.current().webhookSecret;
+}
+
+function call(method, path, body, headers, key) {
   const response = $http.send({
     url: `${apiUrl()}${path}`,
     method,
     body: body ? JSON.stringify(body) : "",
-    headers: { "Authorization": `Bearer ${apiKey()}`, "Content-Type": "application/json", ...(headers || {}) },
+    headers: { "Authorization": `Bearer ${key || settings.current().apiKey}`, "Content-Type": "application/json", ...(headers || {}) },
     timeout: TIMEOUT_SECONDS,
   });
   if (response.statusCode >= 400) {
-    const message = response.json && response.json.message ? response.json.message : `status ${response.statusCode}`;
-    throw new Error(`Resend: ${message}`);
+    const json = response.json || {};
+    throw new ResendError(response.statusCode, String(json.name || ""), String(json.message || `status ${response.statusCode}`));
   }
   return response.json || {};
 }
@@ -54,4 +61,47 @@ function send(email, idempotencyKey) {
   return sent.id;
 }
 
-module.exports = { configured, webhookSecret, receivedEmail, receivedAttachments, download, send };
+function listDomains(key) {
+  return call("GET", "/domains", null, null, key).data || [];
+}
+
+function createDomain(name) {
+  return call("POST", "/domains", { name, capabilities: { sending: "enabled", receiving: "enabled" } });
+}
+
+function enableReceiving(id) {
+  return call("PATCH", `/domains/${encodeURIComponent(id)}`, { capabilities: { receiving: "enabled" } });
+}
+
+function domain(id) {
+  return call("GET", `/domains/${encodeURIComponent(id)}`);
+}
+
+function verifyDomain(id) {
+  return call("POST", `/domains/${encodeURIComponent(id)}/verify`);
+}
+
+function createWebhook(endpoint) {
+  return call("POST", "/webhooks", { endpoint, events: ["email.received"] });
+}
+
+function deleteWebhook(id) {
+  return call("DELETE", `/webhooks/${encodeURIComponent(id)}`);
+}
+
+module.exports = {
+  ResendError,
+  configured,
+  webhookSecret,
+  receivedEmail,
+  receivedAttachments,
+  download,
+  send,
+  listDomains,
+  createDomain,
+  enableReceiving,
+  domain,
+  verifyDomain,
+  createWebhook,
+  deleteWebhook,
+};

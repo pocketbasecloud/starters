@@ -12,7 +12,47 @@ routerAdd("GET", "/t/{id}", (e) => {
 
 routerAdd("GET", "/app/setup", (e) => {
   const views = require(`${__hooks}/views.js`);
-  return e.html(200, views.setup(e));
+  return e.html(200, views.setupCard());
+}, $apis.requireSuperuserAuth());
+
+routerAdd("GET", "/app/setup/page", (e) => {
+  const views = require(`${__hooks}/views.js`);
+  return e.html(200, views.setupPage(e, { sent: e.request.url.query().get("sent") === "1" }));
+}, $apis.requireSuperuserAuth());
+
+routerAdd("POST", "/app/setup/key", (e) => {
+  const views = require(`${__hooks}/views.js`);
+  require(`${__hooks}/lib/setup.js`).saveKey(e.requestInfo().body.key);
+  e.response.header().set("HX-Trigger", "setup-changed");
+  return e.html(200, views.setupPage(e));
+}, $apis.requireSuperuserAuth());
+
+routerAdd("POST", "/app/setup/domain", (e) => {
+  const views = require(`${__hooks}/views.js`);
+  const body = e.requestInfo().body;
+  require(`${__hooks}/lib/setup.js`).connectDomain(body.domain, body.sender_name);
+  e.response.header().set("HX-Trigger", "setup-changed");
+  return e.html(200, views.setupPage(e));
+}, $apis.requireSuperuserAuth());
+
+routerAdd("POST", "/app/setup/check", (e) => {
+  const views = require(`${__hooks}/views.js`);
+  require(`${__hooks}/lib/setup.js`).checkDomain();
+  e.response.header().set("HX-Trigger", "setup-changed");
+  return e.html(200, views.setupPage(e));
+}, $apis.requireSuperuserAuth());
+
+routerAdd("POST", "/app/setup/webhook", (e) => {
+  const views = require(`${__hooks}/views.js`);
+  require(`${__hooks}/lib/setup.js`).connectWebhook(views.origin(e));
+  e.response.header().set("HX-Trigger", "setup-changed");
+  return e.html(200, views.setupPage(e));
+}, $apis.requireSuperuserAuth());
+
+routerAdd("POST", "/app/setup/test", (e) => {
+  const views = require(`${__hooks}/views.js`);
+  require(`${__hooks}/lib/setup.js`).sendTest();
+  return e.html(200, views.setupPage(e, { sent: true }));
 }, $apis.requireSuperuserAuth());
 
 routerAdd("GET", "/app/folders", (e) => {

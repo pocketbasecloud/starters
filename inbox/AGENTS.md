@@ -20,6 +20,7 @@ receive mail from Resend. Read this before changing it.
 - Email HTML is shown only through `emailDocument` in a sandboxed `srcdoc` frame: never add `allow-scripts`, never render it with `{{raw}}`.
 - Every `/app/*` route needs the superuser; writes go through routes, the API rules keep `create`/`update`/`delete` closed.
 - Sends save the message first and use its id as Resend's `Idempotency-Key`.
+- The Resend key and webhook secret live in the superuser-only `settings` record (hidden fields), written only by `lib/setup.js`; there are no environment variables to set. `RESEND_API_URL` exists only for tests.
 - JSON fields read in the JSVM are raw bytes: read lists with `addresses.listField`.
 - Copy a list PocketBase returns (`[...records]`) before sorting or reversing it.
 

@@ -18,118 +18,70 @@ threaded conversations, and you reply from the address it was sent to.
 No separate server, no Node, no build step: hooks render the pages with
 PocketBase's template engine and [htmx](https://htmx.org) swaps them in.
 
-## Set it up with an AI agent
+## What you need
+
+- A [Resend](https://resend.com) account.
+- Your own domain, or a subdomain such as `mail.example.com`, whose DNS you can
+  edit. If the root domain already gets mail elsewhere (Google Workspace,
+  Fastmail), use a subdomain: receiving takes over the domain's MX record.
+
+## Set it up
+
+### 1. Run it
+
+**On PocketBase Cloud**, with the [`pbc` CLI](https://pocketbasecloud.com/docs/):
+
+```sh
+git clone https://github.com/pocketbasecloud/starters && cd starters/inbox
+pbc pocketbase deploy --new inbox
+```
+
+It prints your address and `Admin login: <email> / <password>`. Or use
+*Deploy* on [the template page](https://pocketbasecloud.com/templates/inbox-starter/).
+
+**On your own server**, whose DNS name (say `inbox.example.com`) points at it,
+with [PocketBase](https://pocketbase.io/docs/) 0.41 or newer in this folder:
+
+```sh
+./pocketbase superuser upsert you@example.com 'a-long-password'
+./pocketbase serve inbox.example.com
+```
+
+`serve` with a domain gets its own HTTPS certificate. Resend must reach the
+inbox over public HTTPS, so on a laptop use a tunnel such as
+`cloudflared tunnel --url http://127.0.0.1:8090` and open its address.
+
+### 2. Open it and follow the setup page
+
+Sign in at your address with the superuser login. The setup page walks you
+through the rest:
+
+1. **Connect Resend**: paste a key with *Full access* from
+   [Resend → API Keys](https://resend.com/api-keys). It is checked on the spot.
+2. **Your domain**: enter it. The page adds it to Resend with receiving on and
+   lists the DNS records to add, with copy buttons, Resend's one-click
+   **Auto configure**, and **Check DNS**.
+3. **Receive mail**: one click creates the webhook in Resend and stores its
+   secret.
+4. **Try it**: sends a test email to your domain and shows when it arrives.
+
+Reopen it any time from **Setup** in the sidebar. The Resend key and webhook
+secret are stored in the superuser-only `settings` record. More options
+(`signature`, `default_address`, `trash_days`) are in the admin at `/_/`.
+
+### Or let an AI agent do it
 
 Paste this into Claude Code, or any coding agent with a terminal:
 
 ```text
 Set up Your Inbox for me by following
 https://github.com/pocketbasecloud/starters/blob/main/inbox/AGENT_SETUP.md
-Do everything you can yourself and ask me only for what the runbook marks as mine.
 ```
-
-You pick the domain, sign in to Resend and PocketBase Cloud
-when asked, and approve the DNS change. The agent creates the Resend domain, key
-and webhook through Resend's API, and adds the DNS records itself when it can
-reach your DNS provider, or hands you Resend's one-click **Auto configure**
-(Cloudflare, Vercel, GoDaddy, IONOS and others). The rest of this page is the
-same setup by hand.
-
-## What you need
-
-- A Resend account.
-- Your own domain, or a subdomain such as `support.example.com`, whose DNS you
-  can edit. It is required: the inbox only keeps mail sent to it and only
-  sends from it. Receiving replaces the domain's MX records: if the root
-  domain already gets mail elsewhere (Google Workspace, Fastmail), use a
-  subdomain.
-
-## 1. Set up Resend
-
-1. **Domains → Add domain**, enter your domain and add the DNS records Resend
-   shows, or click **Auto configure** if your DNS provider offers it. The SPF
-   and DKIM records let you send.
-2. On the same domain, turn on **receiving** and add the **MX** record Resend
-   shows. Wait until the domain says *Verified*.
-3. **API Keys → Create API key** with **Full access** (reading received mail
-   needs it). Copy the `re_…` key.
-
-The webhook comes last, once you have your PocketBase's address.
-
-## 2a. Run it on PocketBase Cloud
-
-With the [`pbc` CLI](https://pocketbasecloud.com/docs/), from a clone of this
-repository:
-
-```sh
-git clone https://github.com/pocketbasecloud/starters && cd starters/inbox
-pbc pocketbase deploy --new inbox
-pbc pocketbase info --name inbox
-```
-
-The last command prints your address, such as `https://inbox-abc.pocketbasecloud.com`.
-In Resend, **Webhooks → Add endpoint**: URL `<your address>/resend/webhook`,
-event `email.received`. Copy its signing secret (`whsec_…`), then:
-
-```sh
-pbc env set RESEND_API_KEY=re_… RESEND_WEBHOOK_SECRET=whsec_… --target pocketbase --name inbox
-pbc pocketbase superuser sync --email you@example.com --password 'a-long-password' --name inbox
-```
-
-The instance restarts with the keys. Go to **Finish** below.
-
-Prefer the portal? *Deploy* Your Inbox from
-[the template page](https://pocketbasecloud.com/templates/inbox-starter/), then
-add the two variables on the instance's **Environment Variables** page.
-
-## 2b. Self-host it
-
-Download [PocketBase](https://pocketbase.io/docs/) 0.41 or newer into this
-folder. On a server whose DNS name (say `mail.example.com`) points at it:
-
-```sh
-export RESEND_API_KEY=re_…
-export RESEND_WEBHOOK_SECRET=whsec_…
-./pocketbase superuser upsert you@example.com 'a-long-password'
-./pocketbase serve mail.example.com
-```
-
-`serve` with a domain listens on ports 80 and 443 and gets a Let's Encrypt
-certificate on its own. Behind your own proxy, run `./pocketbase serve` and
-forward to `127.0.0.1:8090` instead.
-
-In Resend, add the webhook `https://mail.example.com/resend/webhook` for
-`email.received`, put its `whsec_…` in `RESEND_WEBHOOK_SECRET`, and restart.
-
-To try it on your laptop, `./pocketbase serve` and open a tunnel such as
-`cloudflared tunnel --url http://127.0.0.1:8090`; use the tunnel's address
-for the webhook.
-
-## Finish
-
-Open `<your address>/_/` and sign in as the superuser:
-
-1. **settings**: set `domain` to your domain (`example.com`). Until it is set,
-   no mail is kept and nothing is sent. Optionally set `sender_name`, `signature`,
-   `default_address` (the *From* of new emails, `hello` by default) and
-   `trash_days` (`0` keeps trash forever).
-2. Delete the sample conversation in **threads** when you like.
-
-Sign in at `<your address>` with the same superuser login. The panel in the sidebar ticks
-off what is still missing. Send yourself an email to `hello@your-domain`: it appears within
-seconds.
 
 ## Your login
 
-One login opens everything: the PocketBase superuser signs in to the inbox at
-`<your address>` and to the admin at `<your address>/_/`. Other PocketBase
-accounts cannot read or send mail.
-
-- **AI agent**: it saves the login to a file and tells you where.
-- **PocketBase Cloud**: `pbc pocketbase deploy` prints it as
-  `Admin login: <email> / <password>`.
-- **Self-hosted**: the one you created with `./pocketbase superuser upsert`.
-
+One login opens everything: the PocketBase superuser signs in to the inbox and
+to the admin at `/_/`. Other PocketBase accounts cannot read or send mail.
 Forgot the password? Set a new one with
 `pbc pocketbase superuser sync --email you@example.com --password '…' --name inbox`
 (Cloud) or `./pocketbase superuser upsert` (self-hosted). The sign-in page says
@@ -163,6 +115,7 @@ You ──htmx──► routes ──► POST /emails (Idempotency-Key) ──�
 | `pb_hooks/inbox.pb.js` | Routes, the webhook, the trash clean-up job |
 | `pb_hooks/lib/mail.js` | Receiving, threading, replying, writing, folders |
 | `pb_hooks/lib/resend.js` | The Resend API calls |
+| `pb_hooks/lib/setup.js` | The setup page: key, domain, DNS check, webhook, test |
 | `pb_hooks/lib/svix.js` | Webhook signature check (HMAC-SHA256 in plain JS) |
 | `pb_hooks/views.js` | Data for the templates; the sandboxed email document |
 | `pb_hooks/views/` | Templates: `pages/inbox.html`, `partials/` |

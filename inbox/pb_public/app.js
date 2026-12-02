@@ -167,6 +167,9 @@ document.body.addEventListener("htmx:afterSwap", (event) => {
   highlight();
   loadThumbs(document.querySelector("#pane")).catch(() => {});
   const target = event.detail.target;
+  if (target.id === "setup" && target.querySelector("[data-incomplete]") && !document.querySelector("#pane .thread")) {
+    htmx.ajax("GET", "/app/setup/page", { target: "#pane" });
+  }
   if (target.id === "messages") target.lastElementChild?.scrollIntoView({ block: "nearest" });
   const newest = target.id === "pane" ? target.querySelector(".message:last-of-type") : null;
   if (newest && newest.offsetTop > newest.parentElement.clientHeight / 2) newest.parentElement.scrollTop = newest.offsetTop - NEWEST_GAP;
@@ -216,9 +219,9 @@ document.body.addEventListener("click", (event) => {
     shortcuts.showModal();
     return;
   }
-  const hook = event.target.closest(".webhook");
-  if (hook) {
-    navigator.clipboard?.writeText(hook.textContent.trim()).then(() => showToast("Webhook URL copied"));
+  const copy = event.target.closest("[data-copy]");
+  if (copy) {
+    navigator.clipboard?.writeText(copy.dataset.copy).then(() => showToast("Copied"));
     return;
   }
   const file = event.target.closest("a[data-file]");

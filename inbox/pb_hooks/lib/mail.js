@@ -188,10 +188,10 @@ function withSignature(text, signature) {
   return signature.trim() ? `${text}\n\n-- \n${signature.trim()}` : text;
 }
 
-const NO_DOMAIN = "Set your domain in the settings collection to send.";
+const NO_DOMAIN = "Set your domain in setup to send.";
 
 function requireSending(config) {
-  if (!resend.configured()) throw new BadRequestError("Sending is off. Set RESEND_API_KEY on this PocketBase and restart it.");
+  if (!resend.configured()) throw new BadRequestError("Sending is off. Finish setup first.");
   if (!config.domain) throw new BadRequestError(NO_DOMAIN);
 }
 

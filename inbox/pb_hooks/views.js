@@ -2,6 +2,7 @@ const addresses = require(`${__hooks}/lib/addresses.js`);
 const mail = require(`${__hooks}/lib/mail.js`);
 const resend = require(`${__hooks}/lib/resend.js`);
 const settings = require(`${__hooks}/lib/settings.js`);
+const setup = require(`${__hooks}/lib/setup.js`);
 
 const VIEWS = `${__hooks}/views`;
 const PARTIALS = [
@@ -11,6 +12,7 @@ const PARTIALS = [
   "partials/message.html",
   "partials/compose.html",
   "partials/setup.html",
+  "partials/setup-page.html",
   "icons.html",
 ];
 const FOLDER_LABELS = { inbox: "Inbox", sent: "Sent", archive: "Archive", trash: "Trash" };
@@ -125,8 +127,7 @@ function inboxCount() {
 }
 
 function sendNote(config) {
-  if (!resend.configured()) return "Set RESEND_API_KEY to send.";
-  return config.domain ? "" : "Set your domain to send.";
+  return resend.configured() && config.domain ? "" : "Finish setup to send.";
 }
 
 function origin(e) {
@@ -137,6 +138,8 @@ function origin(e) {
 }
 
 module.exports = {
+  origin,
+
   page(open) {
     return render(["layout.html", "pages/inbox.html", ...PARTIALS], {
       site: PRODUCT_NAME,
@@ -144,14 +147,24 @@ module.exports = {
     });
   },
 
-  setup(e) {
-    const config = settings.current();
-    const steps = [
-      { done: resend.configured(), text: "Set RESEND_API_KEY." },
-      { done: resend.webhookSecret() !== "", text: "Set RESEND_WEBHOOK_SECRET so incoming mail is accepted." },
-      { done: config.domain !== "", text: "Set your domain in the settings collection." },
-    ];
-    return fragment("setup", { steps, connected: steps.every((step) => step.done), webhook: `${origin(e)}/resend/webhook` });
+  setupCard() {
+    const { steps, connected } = setup.state();
+    const done = Object.values(steps).filter(Boolean).length;
+    return fragment("setup", { connected, done, total: Object.keys(steps).length });
+  },
+
+  setupPage(e, extra) {
+    const { config, steps, connected, received } = setup.state();
+    const domain = config.domainId ? setup.domainView() : { status: "", records: [] };
+    const address = origin(e);
+    return fragment("setup-page", {
+      connected,
+      received,
+      key: { done: steps.key, masked: config.apiKey ? `re_…${config.apiKey.slice(-4)}` : "" },
+      domain: { done: domain.status === "verified", name: config.domain, status: domain.status, statusLabel: setup.statusLabel(domain.status), records: domain.records, error: domain.error || "", senderName: config.senderName, resendUrl: config.domainId ? `https://resend.com/domains/${config.domainId}` : "" },
+      webhook: { done: steps.webhook, url: `${address}${setup.WEBHOOK_PATH}`, https: address.startsWith("https://") },
+      test: { ready: connected, address: config.domain ? `${config.defaultAddress}@${config.domain}` : "", sent: Boolean(extra && extra.sent) },
+    });
   },
 
   folders(current) {

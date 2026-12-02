@@ -45,6 +45,7 @@
     <nav class="rail" aria-label="Folders">
       <button type="button" class="zen-button compose-button" data-size="md" data-appearance="main" data-level="primary" data-variant="primary" hx-get="/app/compose" hx-target="#pane"><span class="zen-button__icon" aria-hidden="true">{{template "icon-plus"}}</span><span class="zen-button__label zen-type-button-label-m">Write</span></button>
       <div id="folders" class="folders" hx-get="/app/folders" hx-include="#filters" hx-trigger="signed-in from:body, mail-changed from:body, folder-changed from:body"></div>
+      <button type="button" class="rail-setup" hx-get="/app/setup/page" hx-target="#pane"><span class="zen-text zen-type-body-base-medium">Setup</span></button>
     </nav>
 
     <aside class="sidebar">
@@ -56,7 +57,7 @@
           <div class="zen-input__control"><span class="zen-input__affordance zen-input__affordance--leading">{{template "icon-search-sm"}}</span><input id="search" class="zen-input__native zen-type-body-base-medium" name="q" type="search" placeholder="Search mail" autocomplete="off"></div>
         </div>
       </form>
-      <div id="setup" hx-get="/app/setup" hx-trigger="signed-in from:body"></div>
+      <div id="setup" hx-get="/app/setup" hx-trigger="signed-in from:body, setup-changed from:body, mail-changed from:body"></div>
       <div class="error-slot"></div>
       <div id="threads" class="thread-list" hx-get="/app/threads" hx-include="#filters"
         hx-trigger="signed-in from:body, mail-changed from:body, folder-changed from:body, input changed delay:300ms from:#search"></div>
