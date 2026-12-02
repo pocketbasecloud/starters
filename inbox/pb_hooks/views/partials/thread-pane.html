@@ -19,10 +19,10 @@
   <form class="reply" data-drop hx-post="/app/threads/{{.id}}/reply" hx-target="#messages" hx-swap="beforeend" hx-encoding="multipart/form-data" hx-disabled-elt="find button[type=submit]" hx-on::after-request="if (event.detail.successful) this.reset()">
     <div class="error-slot"></div>
     <label class="zen-visually-hidden" for="reply-body">Reply</label>
-    <textarea id="reply-body" class="reply-input zen-type-body-base-regular" name="body" rows="3" maxlength="50000" placeholder="{{if .canSend}}Reply to {{.who.name}}{{else}}Set RESEND_API_KEY to reply{{end}}" required{{if not .canSend}} disabled{{end}}></textarea>
+    <textarea id="reply-body" class="reply-input zen-type-body-base-regular" name="body" rows="3" maxlength="50000" placeholder="{{if .canSend}}Reply to {{.who.name}}{{else}}{{.sendNote}}{{end}}" required{{if not .canSend}} disabled{{end}}></textarea>
     <ul class="picked" aria-label="Attached files"></ul>
     <div class="reply-bar">
-      <span class="zen-text zen-type-caption-regular" data-tone="light">From {{.mailbox}}{{if .signature}} · signature added{{end}}</span>
+      <span class="zen-text zen-type-caption-regular" data-tone="light">{{if .canSend}}From {{.from}}{{if .signature}} · signature added{{end}}{{end}}</span>
       <label class="attach zen-type-body-small-medium" title="Attach files, or drop them here">{{template "icon-plus"}}<input type="file" name="files" multiple{{if not .canSend}} disabled{{end}}><span>Attach</span></label>
       <button type="submit" class="zen-button" data-size="sm" data-appearance="main" data-level="primary" data-variant="primary"{{if not .canSend}} disabled{{end}}><span class="zen-button__label zen-type-button-label-s">Send</span><span class="zen-button__icon" aria-hidden="true">{{template "icon-arrow-right"}}</span></button>
     </div>

@@ -10,7 +10,10 @@ variables.
 
 Ask these in one message:
 
-1. **Human**: the domain to receive mail on. Check its current MX records
+1. **Human**: the domain to receive mail on, or none to try it first. Without
+   a domain, skip steps 1.2 to 1.4 and leave `domain` empty in step 4: mail to
+   the account's `<id>.resend.app` address arrives, and replies stay off until
+   a domain is added. With a domain, check its current MX records
    (`dig +short MX <domain>`). If it already receives mail elsewhere, suggest a
    subdomain such as `support.<domain>`: Resend's MX must be the lowest
    priority for the domain, so it would take over that mail.
@@ -105,7 +108,8 @@ With the superuser token
 `{"identity": "$PB_EMAIL", "password": "$PB_PASSWORD"}`):
 
 1. `GET $URL/api/collections/settings/records`, then `PATCH` that record with
-   `{"domain": "<domain>", "sender_name": "<the human's name or company>"}`.
+   `{"domain": "<domain>", "sender_name": "<the human's name or company>"}`
+   (no `domain` when trying it first).
 2. Create the human's sign-in account (the superuser only opens the admin):
    `POST $URL/api/collections/users/records` with `{"email": "$PB_EMAIL",
    "password", "passwordConfirm"}` and another generated password. Only one
@@ -119,7 +123,9 @@ With the superuser token
    and `GET $URL/app/setup` with the token: the response must not contain
    `Finish connecting`.
 2. Once the domain is verified, send a test through Resend: `POST /emails` from
-   `hello@<domain>` to `hello@<domain>`, subject `Your Inbox test`.
+   `hello@<domain>` to `hello@<domain>`, subject `Your Inbox test`. Trying it
+   first, **Human** sends any email from their own mailbox to the receiving
+   address (Resend → Emails → Receiving → ⋯ → Receiving address).
 3. Within a minute, `GET $URL/app/threads?folder=inbox` with that token
    must list it. If not, check the webhook's deliveries in Resend and the
    instance logs (`pbc logs pocketbase --name inbox` on Cloud).

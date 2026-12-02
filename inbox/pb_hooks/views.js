@@ -124,6 +124,16 @@ function inboxCount() {
   return $app.countRecords("threads", $dbx.exp("folder = 'inbox' AND received = TRUE AND unread = TRUE"));
 }
 
+function receivingDomainOf(message) {
+  const mailbox = $app.findRecordById("threads", message.getString("thread")).getString("mailbox");
+  return mailbox.replace(/^[^@]*/, "anything");
+}
+
+function sendNote(config) {
+  if (!resend.configured()) return "Set RESEND_API_KEY to send.";
+  return config.domain ? "" : "Add your domain to reply and send.";
+}
+
 function origin(e) {
   const configured = ($app.settings().meta.appURL || "").replace(/\/$/, "");
   if (configured && configured !== "http://localhost:8090") return configured;
@@ -142,11 +152,17 @@ module.exports = {
   setup(e) {
     const config = settings.current();
     const steps = [
-      { done: resend.configured(), text: "Set RESEND_API_KEY so you can send." },
+      { done: resend.configured(), text: "Set RESEND_API_KEY." },
       { done: resend.webhookSecret() !== "", text: "Set RESEND_WEBHOOK_SECRET so incoming mail is accepted." },
-      { done: config.domain !== "", text: "Set your domain in the settings collection." },
     ];
-    return fragment("setup", { steps, ready: steps.every((step) => step.done), webhook: `${origin(e)}/resend/webhook` });
+    const latest = config.domain ? [] : $app.findRecordsByFilter("messages", "direction = 'inbound' && resend_id != ''", "-created", 1, 0);
+    return fragment("setup", {
+      steps,
+      connected: steps.every((step) => step.done),
+      trying: config.domain === "",
+      receivingAt: latest.length ? receivingDomainOf(latest[0]) : "",
+      webhook: `${origin(e)}/resend/webhook`,
+    });
   },
 
   folders(current) {
@@ -176,9 +192,10 @@ module.exports = {
       subject: thread.getString("subject"),
       folder: thread.getString("folder"),
       who: person(thread.getString("correspondent"), thread.getString("correspondent_name")),
-      mailbox: thread.getString("mailbox"),
+      from: mail.replyAddress(thread.getString("mailbox"), config),
       messages: messages.map((message, index) => messageData(message, false, index === messages.length - 1)),
-      canSend: resend.configured(),
+      canSend: resend.configured() && config.domain !== "",
+      sendNote: sendNote(config),
       signature: config.signature,
     });
   },
@@ -189,7 +206,7 @@ module.exports = {
 
   compose() {
     const config = settings.current();
-    return fragment("compose", { domain: config.domain, from: config.defaultAddress, canSend: resend.configured() });
+    return fragment("compose", { domain: config.domain, from: config.defaultAddress, canSend: resend.configured() && config.domain !== "", sendNote: sendNote(config) });
   },
 
   empty() {

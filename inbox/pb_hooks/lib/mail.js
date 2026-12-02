@@ -188,8 +188,16 @@ function withSignature(text, signature) {
   return signature.trim() ? `${text}\n\n-- \n${signature.trim()}` : text;
 }
 
-function requireSending() {
+const NO_DOMAIN = "Add your domain in the settings collection to reply and send. Until then you can receive.";
+
+function requireSending(config) {
   if (!resend.configured()) throw new BadRequestError("Sending is off. Set RESEND_API_KEY on this PocketBase and restart it.");
+  if (!config.domain) throw new BadRequestError(NO_DOMAIN);
+}
+
+function replyAddress(mailbox, config) {
+  if (!config.domain) return "";
+  return mailbox.endsWith(`@${config.domain}`) ? mailbox : `${config.defaultAddress}@${config.domain}`;
 }
 
 function outboundFiles(message) {
@@ -259,19 +267,18 @@ function outbound(thread, user, fields, files) {
   return deliver(message);
 }
 
-function senderFor(mailbox) {
-  const config = settings.current();
-  return { address: mailbox, name: config.senderName, signature: config.signature };
+function senderFor(address, config) {
+  return { address, name: config.senderName, signature: config.signature };
 }
 
 function reply(e, thread) {
-  requireSending();
+  const config = settings.current();
+  requireSending(config);
   const text = bodyText(e.requestInfo().body.body);
   const source = first($app, "messages", "thread = {:t} && direction = 'inbound'", "-created", { t: thread.id });
   const replyTo = source ? addresses.listField(source, "reply_to") : [];
   const recipients = replyTo.map(addresses.parse).filter(Boolean).map((item) => item.address);
-  const sender = senderFor(thread.getString("mailbox"));
-  if (!sender.address) throw new BadRequestError("This conversation has no address of yours to reply from.");
+  const sender = senderFor(replyAddress(thread.getString("mailbox"), config), config);
   return outbound(thread, e.auth, {
     from: sender.address,
     from_name: sender.name,
@@ -284,10 +291,9 @@ function reply(e, thread) {
 }
 
 function compose(e) {
-  requireSending();
-  const body = e.requestInfo().body;
   const config = settings.current();
-  if (!config.domain) throw new BadRequestError("Set your domain in the settings collection before writing new emails.");
+  requireSending(config);
+  const body = e.requestInfo().body;
   const local = addresses.localPart(body.from || config.defaultAddress);
   if (!local) throw new BadRequestError("Choose a valid address to send from, like hello.");
   const recipients = addresses.list(body.to).map((raw) => raw.trim()).filter(Boolean);
@@ -296,7 +302,7 @@ function compose(e) {
   if (parsed.length > MAX_RECIPIENTS) throw new BadRequestError(`Send to at most ${MAX_RECIPIENTS} people at once.`);
   const subject = String(body.subject || "").trim().slice(0, 255) || addresses.NO_SUBJECT;
   const text = bodyText(body.body);
-  const sender = senderFor(`${local}@${config.domain}`);
+  const sender = senderFor(`${local}@${config.domain}`, config);
   const thread = new Record($app.findCollectionByNameOrId("threads"));
   thread.set("subject", subject);
   thread.set("subject_key", addresses.subjectKey(subject));
@@ -315,7 +321,7 @@ function compose(e) {
 }
 
 function retry(message) {
-  requireSending();
+  requireSending(settings.current());
   if (message.getString("direction") !== "outbound" || message.getString("status") !== "failed") {
     throw new BadRequestError("Only an email that failed to send can be retried.");
   }
@@ -351,4 +357,4 @@ function emptyTrash(days) {
   return old.length;
 }
 
-module.exports = { ID, FOLDERS, ingest, reply, compose, retry, move, markRead, markUnread, emptyTrash, findThread, findMessage };
+module.exports = { ID, FOLDERS, NO_DOMAIN, replyAddress, ingest, reply, compose, retry, move, markRead, markUnread, emptyTrash, findThread, findMessage };
