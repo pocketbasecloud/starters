@@ -12,7 +12,7 @@ system. There is no separate server, no Node and no build step.
 | [`store`](store) | Small shops | Catalogue, cart, Stripe Checkout, orders, staff orders page |
 | [`booking`](booking) | Appointments | Services, staff and shifts, open times, email confirmation, staff schedule |
 | [`messaging`](messaging) | Chat in an app or team | Conversations, live messages, unread counts, notifications |
-| [`inbox`](inbox) | Email on your own domain | Your Inbox: a shared inbox through Resend with threads, replies, attachments, keyboard shortcuts |
+| [`inbox`](inbox) | Email on your own domain | Your Inbox: mail for your domain through Resend with threads, replies, attachments, keyboard shortcuts |
 | [`team`](team) | Team workspaces | Teams, roles, email invites, projects and tasks, activity |
 | [`dashboard`](dashboard) | Internal tools | Staff sign-in, metrics, filterable orders table |
 | [`app`](app) | Apps with accounts | Sign-up, per-user tasks, filters |

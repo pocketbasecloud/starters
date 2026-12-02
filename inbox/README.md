@@ -1,8 +1,8 @@
 # Your Inbox
 
-An open-source shared inbox for your own domain, in one PocketBase. Mail sent to
+An open-source inbox for your own domain, in one PocketBase. Mail sent to
 `anything@your-domain` arrives through [Resend](https://resend.com), lands in
-threaded conversations, and your team replies from the address it was sent to.
+threaded conversations, and you reply from the address it was sent to.
 
 - Threads by `In-Reply-To` and `References`, then by sender and subject
 - Inbox, Sent, Archive and Trash; search; unread counts; live updates
@@ -28,7 +28,7 @@ https://github.com/pocketbasecloud/starters/blob/main/inbox/AGENT_SETUP.md
 Do everything you can yourself and ask me only for what the runbook marks as mine.
 ```
 
-You pick the domain and your teammates, sign in to Resend and PocketBase Cloud
+You pick the domain, sign in to Resend and PocketBase Cloud
 when asked, and approve the DNS change. The agent creates the Resend domain, key
 and webhook through Resend's API, and adds the DNS records itself when it can
 reach your DNS provider, or hands you Resend's one-click **Auto configure**
@@ -111,7 +111,8 @@ Open `<your address>/_/` and sign in as the superuser:
    that domain is kept. Optionally set `sender_name`, `signature`,
    `default_address` (the *From* of new emails, `hello` by default) and
    `trash_days` (`0` keeps trash forever).
-2. **users**: add an account for each teammate. There is no public sign-up.
+2. **users**: add an account for yourself; this is what you sign in to the
+   inbox with (the superuser only opens the admin). There is no public sign-up.
 3. Delete the sample conversation in **threads** when you like.
 
 Sign in at `<your address>`. The panel in the sidebar ticks off what is still
@@ -124,7 +125,7 @@ seconds.
 Sender ──► MX ──► Resend ──POST /resend/webhook──► PocketBase
                     ▲          (Svix-signed id)        │ fetch body + attachments
                     └──────────── GET /emails/receiving ┘
-Your team ──htmx──► routes ──► POST /emails (Idempotency-Key) ──► Resend ──► recipient
+You ──htmx──► routes ──► POST /emails (Idempotency-Key) ──► Resend ──► recipient
 ```
 
 - The webhook carries only the email's id. The hook checks the signature, then

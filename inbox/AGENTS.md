@@ -5,7 +5,7 @@ receive mail from Resend. Read this before changing it.
 
 ## Where things are
 
-- `pb_migrations/`: collections (settings, threads, messages, users (staff)), API rules and sample data. Add a
+- `pb_migrations/`: collections (settings, threads, messages, users (the owner's sign-in)), API rules and sample data. Add a
   new migration for a change; never edit one that has run.
 - `pb_hooks/inbox.pb.js`: routes. A handler runs in its own context, so `require()` helpers
   inside it; top-level functions in a `.pb.js` file are not visible to handlers.
@@ -18,7 +18,7 @@ receive mail from Resend. Read this before changing it.
 
 - `/resend/webhook` must verify the Svix signature before anything else, and the email body always comes from Resend's API, never from the webhook payload.
 - Email HTML is shown only through `emailDocument` in a sandboxed `srcdoc` frame: never add `allow-scripts`, never render it with `{{raw}}`.
-- Every `/app/*` route needs a staff token; writes go through routes, the API rules keep `create`/`update`/`delete` closed.
+- Every `/app/*` route needs a signed-in user; writes go through routes, the API rules keep `create`/`update`/`delete` closed.
 - Sends save the message first and use its id as Resend's `Idempotency-Key`.
 - JSON fields read in the JSVM are raw bytes: read lists with `addresses.listField`.
 - Copy a list PocketBase returns (`[...records]`) before sorting or reversing it.

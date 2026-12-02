@@ -1,6 +1,6 @@
 # Set up Your Inbox: runbook for AI agents
 
-You are setting up Your Inbox, a shared inbox for the human's domain, built on
+You are setting up Your Inbox, a one-person inbox for the human's domain, built on
 PocketBase and Resend. Do every step you can yourself. Stop and ask the human
 only for the items marked **Human**, and when you ask, say exactly what to click
 or paste. Never print, log or commit a secret; pass secrets through environment
@@ -16,7 +16,6 @@ Ask these in one message:
    priority for the domain, so it would take over that mail.
 2. **Human**: PocketBase Cloud (recommended) or their own server? For a server:
    its DNS name and SSH access.
-3. **Human**: the email addresses of the teammates who should sign in.
 
 ## 1. Resend
 
@@ -106,26 +105,28 @@ With the superuser token
 `{"identity": "$PB_EMAIL", "password": "$PB_PASSWORD"}`):
 
 1. `GET $URL/api/collections/settings/records`, then `PATCH` that record with
-   `{"domain": "<domain>", "sender_name": "<team or company name>"}`.
-2. For each teammate, `POST $URL/api/collections/users/records` with
-   `{"email", "password", "passwordConfirm"}` and a generated password.
+   `{"domain": "<domain>", "sender_name": "<the human's name or company>"}`.
+2. Create the human's sign-in account (the superuser only opens the admin):
+   `POST $URL/api/collections/users/records` with `{"email": "$PB_EMAIL",
+   "password", "passwordConfirm"}` and another generated password. Only one
+   account is needed.
 3. Delete the sample thread: `GET $URL/api/collections/threads/records`, then
    `DELETE` the one with the subject `Welcome to Your Inbox`.
 
 ## 5. Prove it works
 
-1. Sign in as a teammate (`POST $URL/api/collections/users/auth-with-password`)
+1. Sign in with that account (`POST $URL/api/collections/users/auth-with-password`)
    and `GET $URL/app/setup` with the token: the response must not contain
    `Finish connecting`.
 2. Once the domain is verified, send a test through Resend: `POST /emails` from
    `hello@<domain>` to `hello@<domain>`, subject `Your Inbox test`.
-3. Within a minute, `GET $URL/app/threads?folder=inbox` with the teammate token
+3. Within a minute, `GET $URL/app/threads?folder=inbox` with that token
    must list it. If not, check the webhook's deliveries in Resend and the
    instance logs (`pbc logs pocketbase --name inbox` on Cloud).
 
 ## 6. Report
 
 Tell the human, briefly: `$URL`, the admin at `$URL/_/` with `$PB_EMAIL` and
-its password, each teammate's email and password (shown once; they can change
-them in the admin), and anything still pending, usually DNS. Mention `?` in the
+its password, the inbox sign-in (`$PB_EMAIL` and its password, shown once;
+changeable in the admin), and anything still pending, usually DNS. Mention `?` in the
 app for keyboard shortcuts.
