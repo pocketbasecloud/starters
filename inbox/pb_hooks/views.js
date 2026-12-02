@@ -144,7 +144,7 @@ function origin(e) {
 module.exports = {
   page(open) {
     return render(["layout.html", "pages/inbox.html", ...PARTIALS], {
-      site: $app.settings().meta.appName || PRODUCT_NAME,
+      site: PRODUCT_NAME,
       open: mail.ID.test(open || "") ? open : "",
     });
   },

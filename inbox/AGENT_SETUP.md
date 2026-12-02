@@ -63,15 +63,13 @@ pbc pocketbase deploy --new inbox
 pbc pocketbase info --name inbox --json
 ```
 
-`pbc login` shows a code: **Human** approves it in the browser. Read the
-instance's URL from the `info` output; call it `$URL` below.
+`pbc login` shows a code: **Human** approves it in the browser. With one
+project, the deploy uses it; with several, pick one first (`pbc project ls`,
+then `pbc project use <id>`). Read the instance's URL from the `info` output;
+call it `$URL` below.
 
-Create the superuser with a generated password:
-
-```sh
-export PB_EMAIL=<the human's email> PB_PASSWORD="$(openssl rand -base64 24)"
-pbc pocketbase superuser sync --email "$PB_EMAIL" --password "$PB_PASSWORD" --name inbox
-```
+The deploy creates the superuser and prints `Admin login: <email> / <password>`.
+Keep them as `PB_EMAIL` and `PB_PASSWORD` without echoing the password again.
 
 ## 2b. Or self-host
 
@@ -102,6 +100,10 @@ Use `linux_arm64` on ARM. Run it as a systemd service named `your-inbox` with
      the `EnvironmentFile` and restart the service.
 
 ## 4. Configure the inbox
+
+Send a normal `User-Agent` (curl's default works): the instance sits behind
+Cloudflare, which refuses some libraries' default client signatures with
+error 1010.
 
 With the superuser token
 (`POST $URL/api/collections/_superusers/auth-with-password` with
