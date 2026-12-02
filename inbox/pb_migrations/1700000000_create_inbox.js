@@ -1,6 +1,5 @@
 /// <reference path="../pb_data/types.d.ts" />
 
-const STAFF = '@request.auth.collectionName = "users"';
 const VISITOR_IP_HEADERS = ["CF-Connecting-IP", "X-Forwarded-For"];
 const FORM_LIMITS = [
   { label: "POST /resend/webhook", maxRequests: 600, duration: 60, audience: "" },
@@ -40,8 +39,8 @@ migrate((app) => {
   const settings = new Collection({
     type: "base",
     name: "settings",
-    listRule: STAFF,
-    viewRule: STAFF,
+    listRule: null,
+    viewRule: null,
     createRule: null,
     updateRule: null,
     deleteRule: null,
@@ -58,8 +57,8 @@ migrate((app) => {
   const threads = new Collection({
     type: "base",
     name: "threads",
-    listRule: STAFF,
-    viewRule: STAFF,
+    listRule: null,
+    viewRule: null,
     createRule: null,
     updateRule: null,
     deleteRule: null,
@@ -90,8 +89,8 @@ migrate((app) => {
   const messages = new Collection({
     type: "base",
     name: "messages",
-    listRule: STAFF,
-    viewRule: STAFF,
+    listRule: null,
+    viewRule: null,
     createRule: null,
     updateRule: null,
     deleteRule: null,
@@ -113,7 +112,6 @@ migrate((app) => {
       { type: "text", name: "html", max: 300000 },
       { type: "file", name: "attachments", maxSelect: 10, maxSize: 10 * MEGABYTE, protected: true },
       { type: "json", name: "dropped", maxSize: 5000 },
-      { type: "relation", name: "sent_by", collectionId: users.id, maxSelect: 1 },
       { type: "text", name: "error", max: 500 },
       { type: "autodate", name: "created", onCreate: true },
       { type: "autodate", name: "updated", onCreate: true, onUpdate: true },

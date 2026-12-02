@@ -112,37 +112,31 @@ With the superuser token
 1. `GET $URL/api/collections/settings/records`, then `PATCH` that record with
    `{"domain": "<domain>", "sender_name": "<the human's name or company>"}`
    (no `domain` when trying it first).
-2. Create the human's sign-in account (the superuser only opens the admin):
-   `POST $URL/api/collections/users/records` with `{"email": "$PB_EMAIL",
-   "password", "passwordConfirm"}` and another generated password. Only one
-   account is needed.
-3. Delete the sample thread: `GET $URL/api/collections/threads/records`, then
+2. Delete the sample thread: `GET $URL/api/collections/threads/records`, then
    `DELETE` the one with the subject `Welcome to Your Inbox`.
 
 ## 5. Prove it works
 
-1. Sign in with that account (`POST $URL/api/collections/users/auth-with-password`)
-   and `GET $URL/app/setup` with the token: the response must not contain
+1. `GET $URL/app/setup` with the superuser token: the response must not contain
    `Finish connecting`.
 2. Once the domain is verified, send a test through Resend: `POST /emails` from
    `hello@<domain>` to `hello@<domain>`, subject `Your Inbox test`. Trying it
    first, **Human** sends any email from their own mailbox to the receiving
    address (Resend → Emails → Receiving → ⋯ → Receiving address).
-3. Within a minute, `GET $URL/app/threads?folder=inbox` with that token
+3. Within a minute, `GET $URL/app/threads?folder=inbox` with the superuser token
    must list it. If not, check the webhook's deliveries in Resend and the
    instance logs (`pbc logs pocketbase --name inbox` on Cloud).
 
 ## 6. Report
 
-Write both logins to a file only the human can read (`chmod 600`), never into
+Write the login to a file only the human can read (`chmod 600`), never into
 chat:
 
 ```text
-inbox:      $URL          $PB_EMAIL  <inbox password>
-superuser:  $URL/_/       $PB_EMAIL  <superuser password>
+$URL  (inbox)  and  $URL/_/  (admin)
+$PB_EMAIL  <superuser password>
 ```
 
-Then tell the human, briefly: `$URL`, the file's path, that the inbox password
-can be changed in the admin under **Collections → users** (the sign-in page
-explains this under *Where's my password?*), and anything still pending,
-usually DNS. Mention `?` in the app for keyboard shortcuts.
+Then tell the human, briefly: `$URL`, the file's path, that the same login opens
+the inbox and the admin, how to set a new password (`pbc pocketbase superuser
+sync`), and anything still pending, usually DNS. Mention `?` in the app for keyboard shortcuts.

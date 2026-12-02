@@ -13,18 +13,18 @@ routerAdd("GET", "/t/{id}", (e) => {
 routerAdd("GET", "/app/setup", (e) => {
   const views = require(`${__hooks}/views.js`);
   return e.html(200, views.setup(e));
-}, $apis.requireAuth("users"));
+}, $apis.requireSuperuserAuth());
 
 routerAdd("GET", "/app/folders", (e) => {
   const views = require(`${__hooks}/views.js`);
   return e.html(200, views.folders(e.request.url.query().get("folder")));
-}, $apis.requireAuth("users"));
+}, $apis.requireSuperuserAuth());
 
 routerAdd("GET", "/app/threads", (e) => {
   const views = require(`${__hooks}/views.js`);
   const query = e.request.url.query();
   return e.html(200, views.list(query.get("folder"), query.get("q"), query.get("selected")));
-}, $apis.requireAuth("users"));
+}, $apis.requireSuperuserAuth());
 
 routerAdd("GET", "/app/threads/{id}", (e) => {
   const views = require(`${__hooks}/views.js`);
@@ -33,7 +33,7 @@ routerAdd("GET", "/app/threads/{id}", (e) => {
   mail.markRead(thread);
   e.response.header().set("HX-Trigger", "mail-changed");
   return e.html(200, views.pane(thread));
-}, $apis.requireAuth("users"));
+}, $apis.requireSuperuserAuth());
 
 routerAdd("POST", "/app/threads/{id}/reply", (e) => {
   const views = require(`${__hooks}/views.js`);
@@ -41,7 +41,7 @@ routerAdd("POST", "/app/threads/{id}/reply", (e) => {
   const message = mail.reply(e, mail.findThread(e.request.pathValue("id")));
   e.response.header().set("HX-Trigger", "mail-changed");
   return e.html(200, views.message(message, false));
-}, $apis.requireAuth("users"));
+}, $apis.requireSuperuserAuth());
 
 routerAdd("POST", "/app/threads/{id}/move", (e) => {
   const views = require(`${__hooks}/views.js`);
@@ -51,7 +51,7 @@ routerAdd("POST", "/app/threads/{id}/move", (e) => {
   mail.move(thread, String(e.requestInfo().body.folder || ""));
   e.response.header().set("HX-Trigger", JSON.stringify({ "mail-changed": true, "moved": { id: thread.id, from, to: thread.getString("folder") } }));
   return e.html(200, views.empty());
-}, $apis.requireAuth("users"));
+}, $apis.requireSuperuserAuth());
 
 routerAdd("POST", "/app/threads/{id}/unread", (e) => {
   const views = require(`${__hooks}/views.js`);
@@ -59,17 +59,17 @@ routerAdd("POST", "/app/threads/{id}/unread", (e) => {
   mail.markUnread(mail.findThread(e.request.pathValue("id")));
   e.response.header().set("HX-Trigger", JSON.stringify({ "mail-changed": true, "closed": true }));
   return e.html(200, views.empty());
-}, $apis.requireAuth("users"));
+}, $apis.requireSuperuserAuth());
 
 routerAdd("GET", "/app/empty", (e) => {
   const views = require(`${__hooks}/views.js`);
   return e.html(200, views.empty());
-}, $apis.requireAuth("users"));
+}, $apis.requireSuperuserAuth());
 
 routerAdd("GET", "/app/compose", (e) => {
   const views = require(`${__hooks}/views.js`);
   return e.html(200, views.compose());
-}, $apis.requireAuth("users"));
+}, $apis.requireSuperuserAuth());
 
 routerAdd("POST", "/app/compose", (e) => {
   const views = require(`${__hooks}/views.js`);
@@ -77,14 +77,14 @@ routerAdd("POST", "/app/compose", (e) => {
   const { thread } = mail.compose(e);
   e.response.header().set("HX-Trigger", JSON.stringify({ "mail-changed": true, "opened": { id: thread.id } }));
   return e.html(200, views.pane($app.findRecordById("threads", thread.id)));
-}, $apis.requireAuth("users"));
+}, $apis.requireSuperuserAuth());
 
 routerAdd("GET", "/app/messages/{id}", (e) => {
   const views = require(`${__hooks}/views.js`);
   const mail = require(`${__hooks}/lib/mail.js`);
   const message = mail.findMessage(e.request.pathValue("id"));
   return e.html(200, views.message(message, e.request.url.query().get("images") === "1"));
-}, $apis.requireAuth("users"));
+}, $apis.requireSuperuserAuth());
 
 routerAdd("POST", "/app/messages/{id}/retry", (e) => {
   const views = require(`${__hooks}/views.js`);
@@ -92,7 +92,7 @@ routerAdd("POST", "/app/messages/{id}/retry", (e) => {
   const message = mail.retry(mail.findMessage(e.request.pathValue("id")));
   e.response.header().set("HX-Trigger", "mail-changed");
   return e.html(200, views.message(message, false));
-}, $apis.requireAuth("users"));
+}, $apis.requireSuperuserAuth());
 
 routerAdd("POST", "/resend/webhook", (e) => {
   const mail = require(`${__hooks}/lib/mail.js`);

@@ -121,36 +121,27 @@ Open `<your address>/_/` and sign in as the superuser:
    empty to try it first. With a domain, only mail to that domain is kept. Optionally set `sender_name`, `signature`,
    `default_address` (the *From* of new emails, `hello` by default) and
    `trash_days` (`0` keeps trash forever).
-2. **users**: add an account for yourself; this is what you sign in to the
-   inbox with (the superuser only opens the admin). There is no public sign-up.
-3. Delete the sample conversation in **threads** when you like.
+2. Delete the sample conversation in **threads** when you like.
 
-Sign in at `<your address>` with that account. The panel in the sidebar ticks
+Sign in at `<your address>` with the same superuser login. The panel in the sidebar ticks
 off what is still missing. Send yourself an email to `hello@your-domain`: it appears within
 seconds.
 
-## Your two logins
+## Your login
 
-| Login | Where | What it's for |
-| --- | --- | --- |
-| **Superuser** | `<your address>/_/` | The PocketBase admin: settings, accounts, data |
-| **Inbox account** | `<your address>` | Reading and answering mail |
+One login opens everything: the PocketBase superuser signs in to the inbox at
+`<your address>` and to the admin at `<your address>/_/`. Other PocketBase
+accounts cannot read or send mail.
 
-Where they come from:
+- **AI agent**: it saves the login to a file and tells you where.
+- **PocketBase Cloud**: `pbc pocketbase deploy` prints it as
+  `Admin login: <email> / <password>`.
+- **Self-hosted**: the one you created with `./pocketbase superuser upsert`.
 
-- **AI agent**: it saves both to a file and tells you where.
-- **PocketBase Cloud**: `pbc pocketbase deploy` prints the superuser as
-  `Admin login: <email> / <password>`. To set your own, run
-  `pbc pocketbase superuser sync --email you@example.com --password '…' --name inbox`.
-- **Self-hosted**: the superuser is the one you created with
-  `./pocketbase superuser upsert`.
-- **Inbox account**: always a record you add in the admin under
-  **Collections → users** (step 2 of **Finish**).
-
-Forgot the inbox password? Sign in to the admin, open **Collections → users**,
-edit your record and set a new password. The sign-in page links there under
-*Where's my password?*. Forgot the superuser password? Run the `superuser sync`
-(Cloud) or `superuser upsert` (self-hosted) command again with a new one.
+Forgot the password? Set a new one with
+`pbc pocketbase superuser sync --email you@example.com --password '…' --name inbox`
+(Cloud) or `./pocketbase superuser upsert` (self-hosted). The sign-in page says
+the same under *Where's my password?*.
 
 ## How it works
 
@@ -169,8 +160,9 @@ You ──htmx──► routes ──► POST /emails (Idempotency-Key) ──�
   a short-lived token).
 - A reply is saved as `sending` before Resend is called and sent with its record
   id as the idempotency key: a retry never sends twice.
-- Realtime subscriptions refresh the list when mail arrives. API rules let
-  signed-in users read mail; every write goes through the routes.
+- Realtime subscriptions refresh the list when mail arrives. Only the
+  superuser can read mail, in the pages, the API and realtime; every write goes
+  through the routes.
 
 ## Where things are
 

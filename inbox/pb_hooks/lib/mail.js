@@ -246,7 +246,7 @@ function deliver(message) {
   return message;
 }
 
-function outbound(thread, user, fields, files) {
+function outbound(thread, fields, files) {
   const size = files.reduce((total, file) => total + file.size, 0);
   if (files.length > MAX_FILES) throw new BadRequestError(`Attach at most ${MAX_FILES} files.`);
   if (size > MAX_OUTBOUND_BYTES) throw new BadRequestError("Attachments can be up to 7 MB in total.");
@@ -256,7 +256,6 @@ function outbound(thread, user, fields, files) {
     message.set("thread", thread.id);
     message.set("direction", "outbound");
     message.set("status", "sending");
-    message.set("sent_by", user.id);
     for (const [key, value] of Object.entries(fields)) message.set(key, value);
     if (files.length) message.set("attachments", files);
     touch(thread, message, "outbound");
@@ -279,7 +278,7 @@ function reply(e, thread) {
   const replyTo = source ? addresses.listField(source, "reply_to") : [];
   const recipients = replyTo.map(addresses.parse).filter(Boolean).map((item) => item.address);
   const sender = senderFor(replyAddress(thread.getString("mailbox"), config), config);
-  return outbound(thread, e.auth, {
+  return outbound(thread, {
     from: sender.address,
     from_name: sender.name,
     to: recipients.length ? recipients : [thread.getString("correspondent")],
@@ -310,7 +309,7 @@ function compose(e) {
   thread.set("correspondent_name", parsed[0].name);
   thread.set("mailbox", sender.address);
   thread.set("folder", "inbox");
-  const message = outbound(thread, e.auth, {
+  const message = outbound(thread, {
     from: sender.address,
     from_name: sender.name,
     to: parsed.map((item) => item.address),

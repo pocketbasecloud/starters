@@ -50,7 +50,7 @@ function showError(message, element) {
 }
 
 function signedIn() {
-  return pb.authStore.isValid && pb.authStore.record?.collectionName === "users";
+  return pb.authStore.isValid && pb.authStore.isSuperuser;
 }
 
 function currentThread() {
@@ -493,7 +493,7 @@ document.querySelector("#signin-form").addEventListener("submit", async (event) 
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
   try {
-    await pb.collection("users").authWithPassword(form.get("email"), form.get("password"));
+    await pb.collection("_superusers").authWithPassword(form.get("email"), form.get("password"));
     showError("");
     render();
   } catch (caught) {

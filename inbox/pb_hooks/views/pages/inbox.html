@@ -4,7 +4,7 @@
     <div class="auth-heading">
       <span class="mark" aria-hidden="true"></span>
       <h1 class="zen-text zen-heading zen-type-heading-2" data-tone="strongest">Sign in to {{.site}}</h1>
-      <p class="zen-text zen-type-body-base-regular" data-tone="base">Sign in with your inbox account.</p>
+      <p class="zen-text zen-type-body-base-regular" data-tone="base">Sign in with your PocketBase superuser, the same login as the admin.</p>
     </div>
     <form id="signin-form" class="stack">
       <div class="zen-input-field" data-size="medium" data-state="default">
@@ -21,9 +21,9 @@
     <details class="signin-help">
       <summary class="zen-type-body-small-medium">Where's my password?</summary>
       <ol class="zen-text zen-type-body-small-regular" data-tone="base">
-        <li>Open the admin at <a href="/_/">/_/</a> and sign in as the superuser. On PocketBase Cloud, <code>pbc pocketbase deploy</code> printed that login; an AI agent saved it for you.</li>
-        <li>Go to <strong>Collections → users</strong>. The email there is your sign-in.</li>
-        <li>No account yet, or forgot the password? Add a record, or edit yours and set a new password.</li>
+        <li>On PocketBase Cloud, <code>pbc pocketbase deploy</code> printed it as <code>Admin login</code>. An AI agent saved it to a file for you.</li>
+        <li>Self-hosted, it is the one you made with <code>./pocketbase superuser upsert</code>.</li>
+        <li>Forgot it? Set a new one: <code>pbc pocketbase superuser sync --email … --password … --name inbox</code>, or run <code>superuser upsert</code> again.</li>
       </ol>
     </details>
   </div></div>
