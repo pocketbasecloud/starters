@@ -168,7 +168,6 @@ migrate((app) => {
   sample.set("html", [
     "<p>This is a sample email. Connect <strong>Resend</strong> and mail sent to your domain lands here.</p>",
     "<p>Reply to it, archive it or move it to the trash. Delete it from the admin when you are ready.</p>",
-    '<p><img src="https://example.com/pixel.png" alt="" width="1" height="1">Remote images stay blocked until you choose to load them.</p>',
   ].join(""));
   app.save(sample);
 
