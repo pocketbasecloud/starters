@@ -134,7 +134,15 @@ With the superuser token
 
 ## 6. Report
 
-Tell the human, briefly: `$URL`, the admin at `$URL/_/` with `$PB_EMAIL` and
-its password, the inbox sign-in (`$PB_EMAIL` and its password, shown once;
-changeable in the admin), and anything still pending, usually DNS. Mention `?` in the
-app for keyboard shortcuts.
+Write both logins to a file only the human can read (`chmod 600`), never into
+chat:
+
+```text
+inbox:      $URL          $PB_EMAIL  <inbox password>
+superuser:  $URL/_/       $PB_EMAIL  <superuser password>
+```
+
+Then tell the human, briefly: `$URL`, the file's path, that the inbox password
+can be changed in the admin under **Collections → users** (the sign-in page
+explains this under *Where's my password?*), and anything still pending,
+usually DNS. Mention `?` in the app for keyboard shortcuts.

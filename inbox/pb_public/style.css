@@ -41,6 +41,12 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .stack { display: grid; gap: var(--zen-spacing-gap-medium, 16px); }
 .auth .stack .zen-button { width: 100%; justify-content: center; }
 .error-slot:empty { display: none; }
+.signin-help { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.signin-help summary { cursor: pointer; color: var(--muted); list-style: none; }
+.signin-help summary::-webkit-details-marker { display: none; }
+.signin-help summary:hover, .signin-help[open] summary { color: var(--ink); }
+.signin-help ol { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+.signin-help a { color: var(--ink); }
 
 .workspace { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
 .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }

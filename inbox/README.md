@@ -125,9 +125,32 @@ Open `<your address>/_/` and sign in as the superuser:
    inbox with (the superuser only opens the admin). There is no public sign-up.
 3. Delete the sample conversation in **threads** when you like.
 
-Sign in at `<your address>`. The panel in the sidebar ticks off what is still
-missing. Send yourself an email to `hello@your-domain`: it appears within
+Sign in at `<your address>` with that account. The panel in the sidebar ticks
+off what is still missing. Send yourself an email to `hello@your-domain`: it appears within
 seconds.
+
+## Your two logins
+
+| Login | Where | What it's for |
+| --- | --- | --- |
+| **Superuser** | `<your address>/_/` | The PocketBase admin: settings, accounts, data |
+| **Inbox account** | `<your address>` | Reading and answering mail |
+
+Where they come from:
+
+- **AI agent**: it saves both to a file and tells you where.
+- **PocketBase Cloud**: `pbc pocketbase deploy` prints the superuser as
+  `Admin login: <email> / <password>`. To set your own, run
+  `pbc pocketbase superuser sync --email you@example.com --password '…' --name inbox`.
+- **Self-hosted**: the superuser is the one you created with
+  `./pocketbase superuser upsert`.
+- **Inbox account**: always a record you add in the admin under
+  **Collections → users** (step 2 of **Finish**).
+
+Forgot the inbox password? Sign in to the admin, open **Collections → users**,
+edit your record and set a new password. The sign-in page links there under
+*Where's my password?*. Forgot the superuser password? Run the `superuser sync`
+(Cloud) or `superuser upsert` (self-hosted) command again with a new one.
 
 ## How it works
 
