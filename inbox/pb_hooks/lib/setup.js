@@ -2,6 +2,7 @@ const resend = require(`${__hooks}/lib/resend.js`);
 const settings = require(`${__hooks}/lib/settings.js`);
 
 const VERIFIED = "verified";
+const ROOT_NAME = "@";
 const KEY_SHAPE = /^re_[A-Za-z0-9_-]{8,}$/;
 const DOMAIN_SHAPE = /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const WEBHOOK_PATH = "/resend/webhook";
@@ -55,7 +56,7 @@ function records(found) {
   return (found.records || []).map((record) => ({
     purpose: String(record.record || ""),
     type: String(record.type || ""),
-    name: String(record.name || ""),
+    name: String(record.name || ROOT_NAME),
     value: String(record.value || ""),
     priority: record.priority === undefined || record.priority === null ? "" : String(record.priority),
     status: String(record.status || ""),
