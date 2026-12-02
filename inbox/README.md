@@ -28,9 +28,12 @@ https://github.com/pocketbasecloud/starters/blob/main/inbox/AGENT_SETUP.md
 Do everything you can yourself and ask me only for what the runbook marks as mine.
 ```
 
-You will be asked for a domain, a Resend API key, your teammates' emails, and to
-approve a login and add DNS records. The rest of this page is the same setup by
-hand.
+You pick the domain and your teammates, sign in to Resend and PocketBase Cloud
+when asked, and approve the DNS change. The agent creates the Resend domain, key
+and webhook through Resend's API, and adds the DNS records itself when it can
+reach your DNS provider, or hands you Resend's one-click **Auto configure**
+(Cloudflare, Vercel, GoDaddy, IONOS and others). The rest of this page is the
+same setup by hand.
 
 ## What you need
 
@@ -42,7 +45,8 @@ hand.
 ## 1. Set up Resend
 
 1. **Domains → Add domain**, enter your domain and add the DNS records Resend
-   shows. The SPF and DKIM records let you send.
+   shows, or click **Auto configure** if your DNS provider offers it. The SPF
+   and DKIM records let you send.
 2. On the same domain, turn on **receiving** and add the **MX** record Resend
    shows. Wait until the domain says *Verified*.
 3. **API Keys → Create API key** with **Full access** (reading received mail

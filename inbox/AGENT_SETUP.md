@@ -12,30 +12,44 @@ Ask these in one message:
 
 1. **Human**: the domain to receive mail on. Check its current MX records
    (`dig +short MX <domain>`). If it already receives mail elsewhere, suggest a
-   subdomain such as `support.<domain>`: receiving replaces the MX records.
+   subdomain such as `support.<domain>`: Resend's MX must be the lowest
+   priority for the domain, so it would take over that mail.
 2. **Human**: PocketBase Cloud (recommended) or their own server? For a server:
    its DNS name and SSH access.
-3. **Human**: a Resend API key with **Full access** (resend.com → API Keys →
-   Create API key). Ask them to export it as `RESEND_API_KEY` in your shell
-   rather than paste it in chat.
-4. **Human**: the email addresses of the teammates who should sign in.
-5. Optional: a DNS provider API token (for example a Cloudflare token with
-   *Zone DNS Edit*) so you can add the DNS records yourself.
+3. **Human**: the email addresses of the teammates who should sign in.
 
-## 1. Resend domain
+## 1. Resend
 
-Use the Resend API (`https://api.resend.com`, `Authorization: Bearer $RESEND_API_KEY`;
-reference at https://resend.com/docs/api-reference).
+Connect to Resend the way its agent guide says, in this order:
+https://resend.com/setup.md (Resend MCP server, else **Human** runs
+`npx resend-cli@latest login` in their own terminal, else **Human** creates a
+full-access key and exports it as `RESEND_API_KEY` in your shell). Never take a
+key pasted in chat.
 
-1. `GET /domains`; if the domain is missing, `POST /domains` with `{"name": "<domain>"}`.
-2. Turn on receiving for the domain so Resend lists an **MX** record for it.
-   If the API does not offer this, **Human**: Resend → Domains → the domain →
-   enable *Receiving*.
-3. `GET /domains/<id>` and collect every DNS record (SPF, DKIM, MX).
-   With a DNS token, create them yourself. Otherwise **Human**: add them at the
-   registrar; give a table of type, name, value and priority.
-4. `POST /domains/<id>/verify`, then poll `GET /domains/<id>` every 30 seconds
-   until it is `verified`. DNS can take minutes; keep going with step 2 meanwhile.
+The calls below are Resend's REST API (`https://api.resend.com`); make them with
+whatever that connection gives you.
+
+1. Create the key the inbox will use (it reads received mail, so it needs full
+   access): `POST /api-keys` with `{"name": "Your Inbox", "permission": "full_access"}`.
+   Keep the returned `token` as `INBOX_RESEND_KEY`; it is shown once.
+2. `GET /domains`. If the domain is missing, `POST /domains` with
+   `{"name": "<domain>", "capabilities": {"sending": "enabled", "receiving": "enabled"}}`.
+   If it exists, `PATCH /domains/<id>` with `{"capabilities": {"receiving": "enabled"}}`.
+3. `GET /domains/<id>` lists every record to add (DKIM, SPF, receiving MX).
+   Add them in the first way that works, as https://resend.com/setup.md orders them:
+   - a DNS provider CLI or API already signed in on this machine, or DNS
+     managed in the repository (Terraform, Pulumi), after the human approves;
+   - one-click setup: if DNS is at Vercel or GoDaddy, or
+     `dig +short TXT _domainconnect.<root domain>` returns a value (Cloudflare,
+     IONOS and others), **Human** opens `https://resend.com/domains/<id>` and
+     clicks **Auto configure**;
+   - a browser tool with the human signed in to their DNS provider, following
+     `https://resend.com/docs/guides/dns/<provider>.md`;
+   - otherwise **Human** adds them by hand: give a table of type, name, value
+     and priority.
+4. `POST /domains/<id>/verify`, then check `GET /domains/<id>` every few
+   minutes until it and its receiving record are `verified`. DNS can take
+   minutes to hours; carry on with step 2 meanwhile.
 
 ## 2a. Deploy on PocketBase Cloud
 
@@ -72,18 +86,18 @@ export PB_EMAIL=<the human's email> PB_PASSWORD="$(openssl rand -base64 24)"
 Use `linux_arm64` on ARM. Run it as a systemd service named `your-inbox` with
 `ExecStart=<dir>/pocketbase serve <dns name>`, `WorkingDirectory=<dir>`,
 `Restart=always`, and the two `RESEND_*` variables in an
-`EnvironmentFile` readable only by root. `$URL` is `https://<dns name>`.
+`EnvironmentFile` readable only by root (filled in step 3). `$URL` is
+`https://<dns name>`.
 
 ## 3. Webhook and keys
 
-1. Create a webhook for `$URL/resend/webhook` with the event `email.received`
-   through the Resend API, and keep its signing secret (`whsec_…`). If the API
-   does not offer webhooks, **Human**: Resend → Webhooks → Add endpoint, paste
-   the URL, tick `email.received`, then export the signing secret as
-   `RESEND_WEBHOOK_SECRET`.
-2. Give the instance both keys. It restarts on its own.
-   - Cloud: `pbc env set RESEND_API_KEY="$RESEND_API_KEY" RESEND_WEBHOOK_SECRET="$RESEND_WEBHOOK_SECRET" --target pocketbase --name inbox`
-   - Self-host: write them to the `EnvironmentFile` and restart the service.
+1. `POST /webhooks` with
+   `{"endpoint": "$URL/resend/webhook", "events": ["email.received"]}`.
+   Keep the returned `signing_secret` (`whsec_…`) as `INBOX_WEBHOOK_SECRET`.
+2. Give the instance both. It restarts on its own.
+   - Cloud: `pbc env set RESEND_API_KEY="$INBOX_RESEND_KEY" RESEND_WEBHOOK_SECRET="$INBOX_WEBHOOK_SECRET" --target pocketbase --name inbox`
+   - Self-host: write them as `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET` to
+     the `EnvironmentFile` and restart the service.
 
 ## 4. Configure the inbox
 
