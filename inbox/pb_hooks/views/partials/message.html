@@ -1,0 +1,32 @@
+<details class="message{{if .outbound}} message--out{{end}}" id="message-{{.id}}"{{if .expanded}} open{{end}}>
+  <summary class="message-head">
+    <span class="avatar" style="--hue: {{.from.hue}}" aria-hidden="true">{{.from.initials}}</span>
+    <span class="message-who">
+      <span class="zen-text zen-type-body-base-bold" data-tone="strongest">{{.from.name}}{{if .files}} <span class="clip" aria-label="{{len .files}} attachments">· {{len .files}} file{{if gt (len .files) 1}}s{{end}}</span>{{end}}</span>
+      <span class="zen-text zen-type-caption-regular message-route" data-tone="light">{{.from.address}} → {{.to}}{{if .cc}}, cc {{.cc}}{{end}}</span>
+      <span class="zen-text zen-type-body-small-regular message-snippet" data-tone="base">{{.snippet}}</span>
+    </span>
+    <time class="zen-text zen-type-caption-regular" data-tone="light" datetime="{{.when}}" data-short></time>
+  </summary>
+  <div class="message-body">
+  {{if .document}}
+  <iframe class="message-html" title="Email from {{.from.name}}" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" loading="lazy" srcdoc="{{.document}}"></iframe>
+  {{if .blocked}}<button type="button" class="link-button zen-type-caption-medium" hx-get="/app/messages/{{.id}}?images=1" hx-target="#message-{{.id}}" hx-swap="outerHTML">Remote images are blocked. Load them</button>{{end}}
+  {{else}}
+  <div class="message-text zen-type-body-base-regular">{{.text}}</div>
+  {{end}}
+  {{if or .files .dropped}}
+  <ul class="files">
+    {{range .files}}<li><a class="file{{if .thumb}} file--image{{end}}" href="{{.path}}" data-file title="Download {{.name}}">{{if .thumb}}<img class="file-thumb" data-thumb="{{.thumb}}" alt="">{{end}}<span class="file-meta"><span class="file-type">{{.ext}}</span><span class="zen-type-body-small-medium file-name">{{.name}}</span></span></a></li>{{end}}
+    {{range .dropped}}<li><span class="file is-dropped" title="Too large or could not be downloaded"><span class="file-meta"><span class="file-type">skip</span><span class="zen-type-body-small-regular file-name">{{.}} · not kept</span></span></span></li>{{end}}
+  </ul>
+  {{end}}
+  {{if .sending}}<p class="message-status zen-text zen-type-caption-regular" data-tone="light">Sending…</p>{{end}}
+  {{if .failed}}
+  <div class="message-status is-failed">
+    <span class="zen-text zen-type-caption-regular">Not sent: {{.error}}</span>
+    <button type="button" class="zen-button" data-size="sm" data-appearance="main" data-level="secondary" data-variant="secondary" hx-post="/app/messages/{{.id}}/retry" hx-target="#message-{{.id}}" hx-swap="outerHTML" hx-disabled-elt="this"><span class="zen-button__label zen-type-button-label-s">Try again</span></button>
+  </div>
+  {{end}}
+  </div>
+</details>

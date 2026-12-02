@@ -1,0 +1,5 @@
+{{range .folders}}
+<button type="button" class="folder" data-folder="{{.value}}"{{if .active}} aria-current="page"{{end}}>
+  <span class="zen-text zen-type-body-base-medium">{{.label}}</span>{{if .count}}<span class="count" aria-label="{{.count}} unread">{{.count}}</span>{{end}}
+</button>
+{{end}}

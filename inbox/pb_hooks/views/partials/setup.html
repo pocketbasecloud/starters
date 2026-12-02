@@ -1,0 +1,10 @@
+{{if not .ready}}
+<div class="setup">
+  <p class="zen-text zen-type-body-small-bold" data-tone="strongest">Finish connecting Resend</p>
+  <ul>
+    {{range .steps}}<li class="zen-text zen-type-body-small-regular{{if .done}} is-done{{end}}" data-tone="base">{{if .done}}{{template "icon-check-xs"}}{{end}}{{.text}}</li>{{end}}
+  </ul>
+  <p class="zen-text zen-type-caption-regular" data-tone="base">Webhook URL for the <code>email.received</code> event:</p>
+  <code class="webhook">{{.webhook}}</code>
+</div>
+{{end}}
