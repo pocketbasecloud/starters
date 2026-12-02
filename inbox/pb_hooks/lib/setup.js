@@ -52,6 +52,12 @@ function statusLabel(status) {
   return String(status || "not started").replace(/_/g, " ");
 }
 
+function readiness(found) {
+  const status = String(found.status || "");
+  const waiting = (found.records || []).some((record) => String(record.status || "") !== VERIFIED);
+  return status === VERIFIED && waiting ? "pending" : status;
+}
+
 function records(found) {
   return (found.records || []).map((record) => ({
     purpose: String(record.record || ""),
@@ -80,7 +86,7 @@ function connectDomain(raw, senderName) {
   settings.update({
     domain: name,
     domainId: String(found.id),
-    domainStatus: String(found.status || ""),
+    domainStatus: readiness(found),
     ...(String(senderName || "").trim() ? { senderName: String(senderName).trim().slice(0, 80) } : {}),
   });
   return records(found);
@@ -92,8 +98,8 @@ function checkDomain() {
   try {
     if (config.domainStatus !== VERIFIED) resend.verifyDomain(config.domainId);
     const found = resend.domain(config.domainId);
-    settings.update({ domainStatus: String(found.status || "") });
-    return { status: String(found.status || ""), records: records(found) };
+    settings.update({ domainStatus: readiness(found) });
+    return { status: readiness(found), records: records(found) };
   } catch (error) {
     return { status: config.domainStatus, records: [], error: refusal(error, "Resend did not answer. Try again.") };
   }
@@ -104,8 +110,8 @@ function domainView() {
   if (!config.domainId) return { status: "", records: [] };
   try {
     const found = resend.domain(config.domainId);
-    if (String(found.status || "") !== config.domainStatus) settings.update({ domainStatus: String(found.status || "") });
-    return { status: String(found.status || ""), records: records(found) };
+    if (readiness(found) !== config.domainStatus) settings.update({ domainStatus: readiness(found) });
+    return { status: readiness(found), records: records(found) };
   } catch (error) {
     return { status: config.domainStatus, records: [], error: refusal(error, "Resend did not answer. Try again.") };
   }
