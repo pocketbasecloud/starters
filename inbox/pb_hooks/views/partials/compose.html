@@ -23,7 +23,7 @@
       <div class="error-slot"></div>
       <div class="reply-bar">
         <span class="zen-text zen-type-caption-regular" data-tone="light">{{if .canSend}}<kbd>⌘</kbd> <kbd>↵</kbd> to send{{else}}{{.sendNote}}{{end}}</span>
-        <label class="attach zen-type-body-small-medium" title="Attach files, or drop them here">{{template "icon-plus"}}<input type="file" name="files" multiple><span>Attach</span></label>
+        <label class="attach zen-type-body-small-medium" title="Attach files, or drop them here">{{template "icon-plus"}}<input type="file" name="files" multiple{{if not .canSend}} disabled{{end}}><span>Attach</span></label>
         <button type="submit" class="zen-button" data-size="sm" data-appearance="main" data-level="primary" data-variant="primary"{{if not .canSend}} disabled{{end}}><span class="zen-button__label zen-type-button-label-s">Send</span><span class="zen-button__icon" aria-hidden="true">{{template "icon-arrow-right"}}</span></button>
       </div>
     </form>

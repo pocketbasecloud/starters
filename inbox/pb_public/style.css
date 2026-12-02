@@ -151,6 +151,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .attach { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 8px; color: var(--zen-color-content-neutral-base); cursor: pointer; }
 .attach:hover { background: var(--hover); color: var(--zen-color-content-neutral-strongest); }
 .attach input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.attach:has(input:disabled) { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
 
 .compose-wrap { overflow-y: auto; padding: 24px; }
 .compose { width: min(52rem, 100%); margin-inline: auto; display: grid; padding: 6px 20px 14px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-float); }
