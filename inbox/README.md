@@ -4,6 +4,8 @@ An open-source inbox for your own domain, in one PocketBase. Mail sent to
 `anything@your-domain` arrives through [Resend](https://resend.com), lands in
 threaded conversations, and you reply from the address it was sent to.
 
+![A conversation: an email from Gmail and the reply sent from the domain](screenshots/thread.jpg)
+
 - Threads by `In-Reply-To` and `References`, then by sender and subject
 - Inbox, Sent, Archive and Trash; search; unread counts; live updates
 - Reply and write new emails with a signature
@@ -55,6 +57,8 @@ inbox over public HTTPS, so on a laptop use a tunnel such as
 
 Sign in at your address with the superuser login. The setup page walks you
 through the rest:
+
+![The setup page: connect Resend, your domain, receive mail, try it](screenshots/setup.jpg)
 
 1. **Connect Resend**: paste a key with *Full access* from
    [Resend → API Keys](https://resend.com/api-keys). It is checked on the spot.
