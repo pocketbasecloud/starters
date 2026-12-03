@@ -1,0 +1,7 @@
+{{if not .connected}}
+<div class="setup" data-incomplete>
+  <p class="zen-text zen-type-body-small-bold" data-tone="strongest">Finish setting up</p>
+  <p class="zen-text zen-type-body-small-regular" data-tone="base">{{.done}} of {{.total}} steps done. Mail arrives once all are.</p>
+  <button type="button" class="zen-button" data-size="sm" data-appearance="main" data-level="primary" data-variant="primary" hx-get="/app/setup/page" hx-target="#pane" hx-push-url="false"><span class="zen-button__label zen-type-button-label-s">Continue setup</span></button>
+</div>
+{{end}}

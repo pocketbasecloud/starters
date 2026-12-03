@@ -1,0 +1,16 @@
+{{range .threads}}
+<a class="thread-link{{if .unread}} is-unread{{end}}" href="/t/{{.id}}" data-id="{{.id}}"{{if .selected}} aria-current="page"{{end}}>
+  <span class="avatar" style="--hue: {{.who.hue}}" aria-hidden="true">{{.who.initials}}</span>
+  <span class="link-text">
+    <span class="link-top"><span class="zen-text zen-type-body-base-bold link-title" data-tone="strongest">{{.who.name}}{{if gt .count 1}} <span class="thread-count">{{.count}}</span>{{end}}</span><time class="zen-text zen-type-caption-regular" data-tone="light" datetime="{{.when}}" data-short></time></span>
+    <span class="zen-text zen-type-body-small-medium link-subject" data-tone="strongest">{{.subject}}</span>
+    <span class="zen-text zen-type-body-small-regular link-preview" data-tone="base">{{.snippet}}</span>
+  </span>
+  {{if .unread}}<span class="dot" aria-label="Unread"></span>{{end}}
+</a>
+{{else}}
+<div class="list-empty">
+  <p class="zen-text zen-type-body-base-medium" data-tone="strongest">{{if .searching}}No mail matches{{else}}{{.folder}} is empty{{end}}</p>
+  <p class="zen-text zen-type-body-small-regular" data-tone="base">{{if .searching}}Try another word.{{else}}New mail shows up here as it arrives.{{end}}</p>
+</div>
+{{end}}

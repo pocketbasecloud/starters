@@ -1,0 +1,31 @@
+<div class="thread">
+  <header class="pane-head">
+    <button type="button" class="zen-button zen-button--icon-only pane-back" data-size="sm" data-appearance="flat" data-level="primary" data-variant="primary" aria-label="Back to mail" data-back><span class="zen-button__icon" aria-hidden="true">{{template "icon-arrow-left"}}</span></button>
+    <div class="pane-title"><h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">New email</h2></div>
+  </header>
+  <div class="compose-wrap">
+    <form class="compose" data-drop hx-post="/app/compose" hx-target="#pane" hx-encoding="multipart/form-data" hx-disabled-elt="find button[type=submit]">
+      <div class="compose-row">
+        <label class="zen-type-body-small-medium" for="compose-from">From</label>
+        <span class="from-control"><input id="compose-from" class="zen-type-body-base-regular" name="from" value="{{.from}}" maxlength="64" autocomplete="off" spellcheck="false" required><span class="zen-type-body-base-regular domain">@{{if .domain}}{{.domain}}{{else}}your-domain{{end}}</span></span>
+      </div>
+      <div class="compose-row">
+        <label class="zen-type-body-small-medium" for="compose-to">To</label>
+        <input id="compose-to" class="zen-type-body-base-regular" name="to" placeholder="grace@example.com, alan@example.com" autocomplete="off" spellcheck="false" required autofocus>
+      </div>
+      <div class="compose-row">
+        <label class="zen-type-body-small-medium" for="compose-subject">Subject</label>
+        <input id="compose-subject" class="zen-type-body-base-regular" name="subject" maxlength="255" autocomplete="off">
+      </div>
+      <label class="zen-visually-hidden" for="compose-body">Message</label>
+      <textarea id="compose-body" class="compose-body zen-type-body-base-regular" name="body" rows="12" maxlength="50000" placeholder="Write your message" required></textarea>
+      <ul class="picked" aria-label="Attached files"></ul>
+      <div class="error-slot"></div>
+      <div class="reply-bar">
+        <span class="zen-text zen-type-caption-regular" data-tone="light">{{if .canSend}}<kbd>⌘</kbd> <kbd>↵</kbd> to send{{else}}{{.sendNote}}{{end}}</span>
+        <label class="attach zen-type-body-small-medium" title="Attach files, or drop them here">{{template "icon-plus"}}<input type="file" name="files" multiple{{if not .canSend}} disabled{{end}}><span>Attach</span></label>
+        <button type="submit" class="zen-button" data-size="sm" data-appearance="main" data-level="primary" data-variant="primary"{{if not .canSend}} disabled{{end}}><span class="zen-button__label zen-type-button-label-s">Send</span><span class="zen-button__icon" aria-hidden="true">{{template "icon-arrow-right"}}</span></button>
+      </div>
+    </form>
+  </div>
+</div>

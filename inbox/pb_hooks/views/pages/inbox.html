@@ -1,0 +1,88 @@
+{{define "content"}}
+<section id="signin" class="auth" hidden>
+  <div class="zen-card auth-card" data-tone="shadow" data-spacing="large"><div class="zen-card__content">
+    <div class="auth-heading">
+      <span class="mark" aria-hidden="true"></span>
+      <h1 class="zen-text zen-heading zen-type-heading-2" data-tone="strongest">Sign in to {{.site}}</h1>
+      <p class="zen-text zen-type-body-base-regular" data-tone="base">Sign in with your PocketBase superuser, the same login as the admin.</p>
+    </div>
+    <form id="signin-form" class="stack">
+      <div class="zen-input-field" data-size="medium" data-state="default">
+        <span class="zen-input-label zen-type-body-small-regular" data-state="default"><span class="zen-input-label__content"><label class="zen-input-label__text" for="email">Email</label></span></span>
+        <div class="zen-input__control"><input id="email" class="zen-input__native zen-type-body-base-medium" name="email" type="email" autocomplete="username" required></div>
+      </div>
+      <div class="zen-input-field" data-size="medium" data-state="default">
+        <span class="zen-input-label zen-type-body-small-regular" data-state="default"><span class="zen-input-label__content"><label class="zen-input-label__text" for="password">Password</label></span></span>
+        <div class="zen-input__control"><input id="password" class="zen-input__native zen-type-body-base-medium" name="password" type="password" autocomplete="current-password" required></div>
+      </div>
+      <div class="error-slot"></div>
+      <button class="zen-button" data-size="md" data-appearance="main" data-level="primary" data-variant="primary" type="submit"><span class="zen-button__label zen-type-button-label-m">Sign in</span></button>
+    </form>
+    <details class="signin-help">
+      <summary class="zen-type-body-small-medium">Where's my password?</summary>
+      <ol class="zen-text zen-type-body-small-regular" data-tone="base">
+        <li>On PocketBase Cloud, <code>pbc pocketbase deploy</code> printed it as <code>Admin login</code>. An AI agent saved it to a file for you.</li>
+        <li>Self-hosted, it is the one you made with <code>./pocketbase superuser upsert</code>.</li>
+        <li>Forgot it? Set a new one: <code>pbc pocketbase superuser sync --email … --password … --name inbox</code>, or run <code>superuser upsert</code> again.</li>
+      </ol>
+    </details>
+  </div></div>
+</section>
+
+<div id="workspace" class="workspace" data-open="{{.open}}" hidden>
+  <header class="topbar">
+    <div class="topbar-row">
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><span class="zen-text zen-type-heading-4" data-tone="strongest">{{.site}}</span></a>
+      <div class="account">
+        <button type="button" class="kbd-hint zen-type-caption-medium" data-shortcuts aria-label="Keyboard shortcuts"><kbd>?</kbd><span>Shortcuts</span></button>
+        <span id="who" class="zen-text zen-type-body-small-regular" data-tone="base"></span>
+        <button id="signout" type="button" class="zen-button zen-button--icon-only" data-size="sm" data-appearance="flat" data-level="primary" data-variant="primary" aria-label="Sign out"><span class="zen-button__icon" aria-hidden="true">{{template "icon-log-out"}}</span></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mail" id="mail">
+    <nav class="rail" aria-label="Folders">
+      <button type="button" class="zen-button compose-button" data-size="md" data-appearance="main" data-level="primary" data-variant="primary" hx-get="/app/compose" hx-target="#pane"><span class="zen-button__icon" aria-hidden="true">{{template "icon-plus"}}</span><span class="zen-button__label zen-type-button-label-m">Write</span></button>
+      <div id="folders" class="folders" hx-get="/app/folders" hx-include="#filters" hx-trigger="signed-in from:body, mail-changed from:body, folder-changed from:body"></div>
+      <button type="button" class="rail-setup" hx-get="/app/setup/page" hx-target="#pane"><span class="zen-text zen-type-body-base-medium">Setup</span></button>
+    </nav>
+
+    <aside class="sidebar">
+      <form id="filters" class="list-head" onsubmit="return false">
+        <input type="hidden" id="folder" name="folder" value="inbox">
+        <input type="hidden" id="selected" name="selected" value="">
+        <div class="zen-input-field zen-search" data-size="medium" data-state="default">
+          <span class="zen-input-label zen-type-body-small-regular zen-visually-hidden" data-state="default"><span class="zen-input-label__content"><label class="zen-input-label__text" for="search">Search mail</label></span></span>
+          <div class="zen-input__control"><span class="zen-input__affordance zen-input__affordance--leading">{{template "icon-search-sm"}}</span><input id="search" class="zen-input__native zen-type-body-base-medium" name="q" type="search" placeholder="Search mail" autocomplete="off"></div>
+        </div>
+      </form>
+      <div id="setup" hx-get="/app/setup" hx-trigger="signed-in from:body, setup-changed from:body, mail-changed from:body"></div>
+      <div class="error-slot"></div>
+      <div id="threads" class="thread-list" hx-get="/app/threads" hx-include="#filters"
+        hx-trigger="signed-in from:body, mail-changed from:body, folder-changed from:body, input changed delay:300ms from:#search"></div>
+    </aside>
+
+    <section id="pane" class="pane" aria-live="polite">{{template "thread-pane.html" .}}</section>
+  </div>
+
+  <div id="toast" class="toast zen-type-body-small-medium" role="status" hidden><span id="toast-text"></span><button type="button" id="toast-undo">Undo</button></div>
+
+  <dialog id="shortcuts" class="shortcuts" aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title" class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Keyboard shortcuts</h2>
+    <dl class="zen-type-body-small-regular">
+      <dt><kbd>j</kbd><kbd>k</kbd></dt><dd>Next and previous conversation</dd>
+      <dt><kbd>o</kbd><kbd>↵</kbd></dt><dd>Open conversation</dd>
+      <dt><kbd>e</kbd></dt><dd>Archive</dd>
+      <dt><kbd>#</kbd></dt><dd>Move to trash</dd>
+      <dt><kbd>u</kbd></dt><dd>Mark unread</dd>
+      <dt><kbd>r</kbd></dt><dd>Reply</dd>
+      <dt><kbd>c</kbd></dt><dd>Write a new email</dd>
+      <dt><kbd>/</kbd></dt><dd>Search</dd>
+      <dt><kbd>g</kbd><kbd>i</kbd></dt><dd>Go to inbox (<kbd>g</kbd><kbd>s</kbd> sent, <kbd>g</kbd><kbd>a</kbd> archive, <kbd>g</kbd><kbd>t</kbd> trash)</dd>
+      <dt><kbd>⌘</kbd><kbd>↵</kbd></dt><dd>Send</dd>
+      <dt><kbd>esc</kbd></dt><dd>Close the conversation</dd>
+    </dl>
+  </dialog>
+</div>
+{{end}}

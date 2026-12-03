@@ -1,0 +1,38 @@
+{{if .id}}
+<div class="thread" data-thread="{{.id}}">
+  <header class="pane-head">
+    <button type="button" class="zen-button zen-button--icon-only pane-back" data-size="sm" data-appearance="flat" data-level="primary" data-variant="primary" aria-label="Back to mail" data-back><span class="zen-button__icon" aria-hidden="true">{{template "icon-arrow-left"}}</span></button>
+    <div class="pane-title">
+      <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">{{.subject}}</h2>
+      <span class="zen-text zen-type-caption-regular" data-tone="light">{{.who.name}}{{if ne .who.name .who.address}} · {{.who.address}}{{end}}</span>
+    </div>
+    <div class="pane-actions">
+      {{if eq .folder "inbox"}}<button type="button" class="zen-button" data-size="sm" data-appearance="main" data-level="secondary" data-variant="secondary" hx-post="/app/threads/{{.id}}/move" hx-vals='{"folder":"archive"}' hx-target="#pane"><span class="zen-button__icon" aria-hidden="true">{{template "icon-check"}}</span><span class="zen-button__label zen-type-button-label-s">Archive</span></button>
+      {{else}}<button type="button" class="zen-button" data-size="sm" data-appearance="main" data-level="secondary" data-variant="secondary" hx-post="/app/threads/{{.id}}/move" hx-vals='{"folder":"inbox"}' hx-target="#pane"><span class="zen-button__label zen-type-button-label-s">Move to inbox</span></button>{{end}}
+      <button type="button" class="zen-button zen-button--icon-only" data-size="sm" data-appearance="flat" data-level="primary" data-variant="primary" aria-label="Mark unread" title="Mark unread" hx-post="/app/threads/{{.id}}/unread" hx-target="#pane"><span class="zen-button__icon" aria-hidden="true">{{template "icon-mail"}}</span></button>
+      {{if ne .folder "trash"}}<button type="button" class="zen-button zen-button--icon-only" data-size="sm" data-appearance="flat" data-level="primary" data-variant="primary" aria-label="Move to trash" title="Move to trash" hx-post="/app/threads/{{.id}}/move" hx-vals='{"folder":"trash"}' hx-target="#pane"><span class="zen-button__icon" aria-hidden="true">{{template "icon-trash"}}</span></button>{{end}}
+    </div>
+  </header>
+  <div id="messages" class="messages">
+    {{range .messages}}{{template "message.html" .}}{{end}}
+  </div>
+  <form class="reply" data-drop hx-post="/app/threads/{{.id}}/reply" hx-target="#messages" hx-swap="beforeend" hx-encoding="multipart/form-data" hx-disabled-elt="find button[type=submit]" hx-on::after-request="if (event.detail.successful) this.reset()">
+    <div class="error-slot"></div>
+    <label class="zen-visually-hidden" for="reply-body">Reply</label>
+    <textarea id="reply-body" class="reply-input zen-type-body-base-regular" name="body" rows="3" maxlength="50000" placeholder="{{if .canSend}}Reply to {{.who.name}}{{else}}{{.sendNote}}{{end}}" required{{if not .canSend}} disabled{{end}}></textarea>
+    <ul class="picked" aria-label="Attached files"></ul>
+    <div class="reply-bar">
+      <span class="zen-text zen-type-caption-regular" data-tone="light">{{if .canSend}}From {{.from}}{{if .signature}} · signature added{{end}}{{end}}</span>
+      <label class="attach zen-type-body-small-medium" title="Attach files, or drop them here">{{template "icon-plus"}}<input type="file" name="files" multiple{{if not .canSend}} disabled{{end}}><span>Attach</span></label>
+      <button type="submit" class="zen-button" data-size="sm" data-appearance="main" data-level="primary" data-variant="primary"{{if not .canSend}} disabled{{end}}><span class="zen-button__label zen-type-button-label-s">Send</span><span class="zen-button__icon" aria-hidden="true">{{template "icon-arrow-right"}}</span></button>
+    </div>
+  </form>
+</div>
+{{else}}
+<div class="pane-empty">
+  <span class="pane-empty-icon" aria-hidden="true">{{template "icon-mail"}}</span>
+  <h2 class="zen-text zen-heading zen-type-heading-3" data-tone="strongest">Nothing selected</h2>
+  <p class="zen-text zen-type-body-base-regular" data-tone="base">Pick a conversation, or write a new email.</p>
+  <p class="shortcuts-line zen-type-caption-regular"><span><kbd>j</kbd> <kbd>k</kbd> move</span><span><kbd>e</kbd> archive</span><span><kbd>c</kbd> write</span><span><kbd>?</kbd> all shortcuts</span></p>
+</div>
+{{end}}
