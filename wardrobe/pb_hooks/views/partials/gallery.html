@@ -1,0 +1,14 @@
+<div class="gallery" id="gallery"{{if .oob}} hx-swap-oob="true"{{end}}>
+  {{if .images}}
+  <div class="gallery-main">
+    {{range $i, $img := .images}}<img class="gallery-shot{{if eq $i 0}} is-active{{end}}" data-shot="{{$i}}" src="{{$img.large}}" alt="{{$.name}}{{if $.color}} in {{$.color}}{{end}}, photo {{$img.number}}" {{if gt $i 0}}loading="lazy"{{end}}>{{end}}
+  </div>
+  {{if gt (len .images) 1}}
+  <div class="gallery-thumbs" role="tablist" aria-label="Photos">
+    {{range $i, $img := .images}}<button type="button" class="gallery-thumb{{if eq $i 0}} is-active{{end}}" data-shot="{{$i}}" aria-label="Show photo {{$img.number}}"><img src="{{$img.thumb}}" alt=""></button>{{end}}
+  </div>
+  {{end}}
+  {{else}}
+  <div class="gallery-main"><span class="tile-fallback" style="--swatch: {{.hex}}" aria-hidden="true">{{.initial}}</span></div>
+  {{end}}
+</div>

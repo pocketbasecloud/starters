@@ -1,0 +1,1 @@
+{{if .cart.enabled}}<a class="cart-link" id="cart-link" href="/cart" data-open-cart hx-get="/cart/link" hx-trigger="cart-changed from:body" hx-swap="outerHTML" aria-label="Cart, {{.cart.count}} items">{{template "icon-bag"}}{{if .cart.count}}<span class="cart-count">{{.cart.count}}</span>{{end}}</a>{{end}}

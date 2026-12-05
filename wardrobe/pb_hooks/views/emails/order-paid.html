@@ -1,0 +1,10 @@
+<p>Hi{{if .name}} {{.name}}{{end}},</p>
+<p>Thanks for shopping with {{.site}}. Order <strong>#{{.number}}</strong> is paid and we're getting it ready.</p>
+<table cellpadding="6" cellspacing="0" style="border-collapse: collapse;">
+  {{range .items}}<tr><td>{{.quantity}} × {{.name}}{{if .option}} ({{.option}}){{end}}</td><td align="right">{{.total}}</td></tr>{{end}}
+  <tr><td>Shipping</td><td align="right">{{.shipping}}</td></tr>
+  <tr><td><strong>Total</strong></td><td align="right"><strong>{{.total}}</strong></td></tr>
+</table>
+{{if .shipTo}}<p>We'll ship to: {{.shipTo}}</p>{{end}}
+<p>Stripe sends your payment receipt separately. Questions? Just reply to this email.</p>
+<p>{{.site}}</p>

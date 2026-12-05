@@ -1,0 +1,38 @@
+{{define "content"}}
+{{if .searching}}
+<section class="wrap page-head">
+  <span class="eyebrow">Search</span>
+  <h1 class="page-title">Results for “{{.catalog.q}}”</h1>
+</section>
+{{else}}
+<section class="hero" style="--hero: url('{{.hero.image}}')">
+  <div class="hero-shade"></div>
+  <div class="wrap hero-inner">
+    <span class="eyebrow eyebrow-light">{{.hero.eyebrow}}</span>
+    <h1 class="hero-title">{{.hero.title}}</h1>
+    <div class="hero-actions">
+      <a class="btn btn-light" href="#shop">Shop the collection</a>
+      {{range $i, $t := .tiles}}{{if eq $i 2}}<a class="btn btn-outline-light" href="{{$t.href}}">Shop {{$t.name}}</a>{{end}}{{end}}
+    </div>
+  </div>
+</section>
+<ul class="wrap trust">
+  {{if .store.shipping_note}}<li>{{template "icon-truck"}}<span>{{.store.shipping_note}}</span></li>{{end}}
+  <li>{{template "icon-return"}}<span>Easy returns within 30 days</span></li>
+  <li>{{template "icon-lock"}}<span>Secure checkout with Stripe</span></li>
+</ul>
+{{if .tiles}}
+<section class="wrap section">
+  <div class="section-head"><h2 class="section-title">Shop by category</h2></div>
+  <ul class="tiles">
+    {{range .tiles}}<li><a class="cat-tile" href="{{.href}}">{{if .image}}<img src="{{.image}}" alt="" loading="lazy">{{end}}<span class="cat-label">{{.name}}<span aria-hidden="true">→</span></span></a></li>{{end}}
+  </ul>
+</section>
+{{end}}
+{{end}}
+<section class="wrap section shop" id="shop">
+  {{if not .searching}}<div class="section-head"><h2 class="section-title">New arrivals</h2></div>{{end}}
+  <div id="catalog-error" class="error-slot"></div>
+  {{template "catalog.html" .catalog}}
+</section>
+{{end}}
