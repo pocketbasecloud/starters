@@ -1,0 +1,42 @@
+<form id="picker" class="picker" hx-post="/cart/items" hx-target="#add-result" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]">
+  {{template "honeypot.html"}}
+  {{if .color}}
+  <fieldset class="option">
+    <legend class="option-label">Colour: <strong>{{.color.name}}</strong></legend>
+    <div class="swatches">
+      {{range .colors}}
+      <a class="swatch{{if .soldOut}} is-out{{end}}" href="{{.href}}" style="--swatch: {{.hex}}" title="{{.name}}{{if .soldOut}} (sold out){{end}}" {{if .selected}}aria-current="true"{{end}}
+        hx-get="{{.pickerHref}}" hx-target="#picker" hx-swap="outerHTML" hx-push-url="{{.href}}" hx-disabled-elt="this"><span class="zen-visually-hidden">{{.name}}</span></a>
+      {{end}}
+    </div>
+  </fieldset>
+  <fieldset class="option">
+    <legend class="option-label option-row"><span>Size</span><button type="button" class="link-button" data-open-dialog="size-guide">{{template "icon-ruler"}}Size guide</button></legend>
+    <div class="sizes">
+      {{range .sizes}}
+      <label class="size{{if .soldOut}} is-out{{end}}">
+        <input class="zen-visually-hidden" type="radio" name="variant" value="{{.id}}" required {{if .soldOut}}disabled{{end}} {{if .checked}}checked{{end}}>
+        <span>{{.size}}</span>
+      </label>
+      {{end}}
+    </div>
+    <p class="stock-line" aria-live="polite">{{range .sizes}}{{if .low}}<span class="stock-low" data-variant="{{.id}}">Only {{.stock}} left in {{.size}}</span>{{end}}{{end}}</p>
+  </fieldset>
+  {{if .color.soldOut}}<p class="muted">{{.color.name}} is sold out in every size. Try another colour.</p>{{end}}
+  {{end}}
+  {{if .enabled}}
+  <div class="buy-row">
+    <div class="qty" data-max="{{.maxQuantity}}">
+      <button type="button" class="qty-btn" data-step="-1" aria-label="Decrease quantity">{{template "icon-minus"}}</button>
+      <input type="number" name="quantity" value="1" min="1" max="{{.maxQuantity}}" inputmode="numeric" aria-label="Quantity">
+      <button type="button" class="qty-btn" data-step="1" aria-label="Increase quantity">{{template "icon-plus"}}</button>
+    </div>
+    <button type="submit" class="btn btn-dark btn-block add-to-cart" {{if or (not .color) .color.soldOut}}disabled{{end}}>Add to cart</button>
+  </div>
+  {{else}}
+  <button type="button" class="btn btn-block" disabled>Not on sale yet</button>
+  {{end}}
+  <div id="buy-error" class="error-slot"></div>
+  <div id="add-result" aria-live="polite"></div>
+</form>
+{{if .oob}}{{template "gallery.html" .gallery}}{{end}}

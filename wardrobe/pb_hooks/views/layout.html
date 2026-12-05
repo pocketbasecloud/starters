@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.meta.title}}</title>
+  {{if .meta.description}}<meta name="description" content="{{.meta.description}}">{{end}}
+  <meta property="og:title" content="{{.meta.title}}">
+  {{if .meta.image}}<meta property="og:image" content="{{.meta.image}}">{{end}}
+  <link rel="stylesheet" href="/zen.css">
+  <link rel="stylesheet" href="/style.css">
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"502","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
+  <script src="/htmx.min.js"></script>
+  {{block "head" .}}
+  <template id="alert-icon">{{template "icon-alert"}}</template>
+  <script type="module" src="/shop.js"></script>
+  {{end}}
+</head>
+<body>
+  <div class="zen-provider site" data-paint="true" data-component-theme="brand-s1">
+    <a class="skip" href="#main">Skip to content</a>
+    {{if .store.shipping_note}}<div class="announce">{{.store.shipping_note}}</div>{{end}}
+    <header class="header" id="header">
+      <div class="wrap header-row">
+        <button class="icon-button menu-toggle" type="button" aria-label="Menu" aria-controls="menu" aria-expanded="false" data-toggle="menu">{{template "icon-menu"}}</button>
+        <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><span class="brand-name">{{.site}}</span></a>
+        <nav class="nav" id="menu" aria-label="Main">
+          <a href="/#shop">Shop all</a>
+          {{range .nav}}<a href="/?category={{.slug}}#shop">{{.name}}</a>{{end}}
+        </nav>
+        <div class="header-actions">
+          <form class="search" action="/" method="get" role="search">
+            <label class="zen-visually-hidden" for="search-q">Search</label>
+            <input id="search-q" type="search" name="q" value="{{.query}}" placeholder="Search" autocomplete="off">
+            <button class="icon-button" type="submit" aria-label="Search">{{template "icon-search"}}</button>
+          </form>
+          {{template "cart-link.html" .}}
+        </div>
+      </div>
+    </header>
+    <main id="main">{{block "content" .}}{{end}}</main>
+    {{if .cart.enabled}}
+    <div class="drawer-scrim" data-close-cart hidden></div>
+    <aside class="drawer" id="cart-drawer" aria-label="Cart" aria-hidden="true" tabindex="-1">
+      <div id="drawer-body" hx-get="/cart/drawer" hx-trigger="cart-open from:body, cart-refresh from:body" hx-swap="innerHTML"></div>
+    </aside>
+    {{end}}
+    <footer class="footer">
+      <div class="wrap footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><span class="brand-name">{{.site}}</span></a>
+          {{if .store.tagline}}<p>{{.store.tagline}}</p>{{end}}
+        </div>
+        <div>
+          <h2 class="footer-title">Shop</h2>
+          <ul class="footer-links"><li><a href="/#shop">All clothing</a></li>{{range .nav}}<li><a href="/?category={{.slug}}#shop">{{.name}}</a></li>{{end}}</ul>
+        </div>
+        <div>
+          <h2 class="footer-title">Help</h2>
+          <ul class="footer-links">{{range .policies}}<li><a href="/policies/{{.slug}}">{{.name}}</a></li>{{end}}</ul>
+        </div>
+        <div class="footer-news">
+          <h2 class="footer-title">Get new drops first</h2>
+          <p>One email when something new lands. No spam.</p>
+          {{template "newsletter.html" .}}
+        </div>
+      </div>
+      <div class="wrap footer-bottom">
+        <span>© {{.year}} {{.site}}</span>
+        <span class="pay-methods" aria-label="Payment methods"><span>Visa</span><span>Mastercard</span><span>Amex</span><span>Apple Pay</span><span>Google Pay</span></span>
+        <span>{{template "icon-lock"}} Secure checkout by Stripe</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

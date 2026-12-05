@@ -1,0 +1,15 @@
+<li class="order stock-row" id="variant-{{.id}}">
+  <div class="order-main">
+    <span class="dot" style="--swatch: {{.hex}}" aria-hidden="true"></span>
+    <a class="zen-link zen-type-body-base-medium" data-tone="hyperlink" data-underline="hover" href="/products/{{.slug}}">{{.name}}</a>
+  </div>
+  <div class="order-detail">
+    <span class="zen-text zen-type-body-base-regular" data-tone="strongest">{{.color}} / {{.size}}</span>
+    {{if .sku}}<span class="sku zen-type-body-small-regular">{{.sku}}</span>{{end}}
+  </div>
+  <span class="zen-badge" data-size="small" data-tone="{{.tone}}" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">{{if .stock}}{{.stock}} left{{else}}Sold out{{end}}</span></span>
+  <label class="order-action"><span class="zen-visually-hidden">Stock of {{.name}} {{.color}} {{.size}}</span>
+    <input class="stock-input zen-type-body-base-medium" type="number" name="stock" min="0" max="100000" step="1" value="{{.stock}}" inputmode="numeric"
+      hx-patch="/staff/variants/{{.id}}" hx-trigger="change" hx-target="#variant-{{.id}}" hx-swap="outerHTML">
+  </label>
+</li>

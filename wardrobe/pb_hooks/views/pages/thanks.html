@@ -1,0 +1,11 @@
+{{define "content"}}
+<div class="wrap thanks">
+  {{if .order}}{{template "order-status.html" .}}{{else}}
+  <section class="order-status"><div class="order-hero">
+    <span class="booked-icon" aria-hidden="true">{{template "icon-check-circle"}}</span>
+    <h1 class="page-title">Thank you for your order</h1>
+    <p class="muted">Stripe has emailed your receipt. <a href="/#shop">Keep shopping</a></p>
+  </div></section>
+  {{end}}
+</div>
+{{end}}

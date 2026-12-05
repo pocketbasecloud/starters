@@ -1,0 +1,50 @@
+{{with .order}}
+<section class="order-status" id="order-status"
+  {{if and (eq .status "pending") (not $.poll.expired)}}hx-get="/thanks/status?order={{.id}}&amp;attempt={{$.poll.next}}" hx-trigger="every 2s" hx-swap="outerHTML"{{end}}>
+  <div class="order-hero">
+    <span class="booked-icon {{if and (eq .status "pending") (not $.poll.expired)}}waiting{{end}}" aria-hidden="true">{{template "icon-check-circle"}}</span>
+    {{if and (eq .status "pending") $.poll.expired}}
+    <h1 class="page-title">We couldn't confirm your payment yet</h1>
+    <p class="muted">If you were charged, check your email for a receipt, or contact us.</p>
+    {{else if eq .status "pending"}}
+    <h1 class="page-title">Confirming your payment…</h1>
+    <p class="muted">This takes a few seconds. You can keep this page open.</p>
+    {{else if eq .status "cancelled"}}
+    <h1 class="page-title">This order was cancelled</h1>
+    <p class="muted">No payment was taken. <a href="/">Back to the shop</a></p>
+    {{else}}
+    <span class="eyebrow">Order #{{.number}}</span>
+    <h1 class="page-title">Thank you{{if .name}}, {{.name}}{{end}}!</h1>
+    <p class="muted">Your order is confirmed{{if .email}}. We sent a confirmation to <strong>{{.email}}</strong>{{end}}.</p>
+    {{end}}
+  </div>
+  {{if or (eq .status "paid") (eq .status "fulfilled")}}
+  <div class="order-grid">
+    <div class="order-card">
+      <h2>Order summary</h2>
+      <ul class="order-items">
+        {{range .items}}<li>
+          <span class="order-thumb">{{if .image}}<img src="{{.image}}" alt="">{{end}}<span class="order-qty">{{.quantity}}</span></span>
+          <span class="order-item-name">{{.name}}{{if .option}}<span class="muted">{{.option}}</span>{{end}}</span>
+          <span>{{.total}}</span>
+        </li>{{end}}
+      </ul>
+      <div class="summary-line"><span>Subtotal</span><span>{{.subtotal}}</span></div>
+      <div class="summary-line"><span>Shipping</span><span>{{.shipping}}</span></div>
+      <div class="summary-line summary-total"><span>Total</span><strong>{{.total}}</strong></div>
+    </div>
+    <div class="order-card">
+      <h2>What happens next</h2>
+      <ol class="next-steps">
+        <li><strong>Confirmation</strong><span class="muted">Stripe emails your payment receipt.</span></li>
+        <li><strong>Packing</strong><span class="muted">Your order leaves within two business days.</span></li>
+        <li><strong>On its way</strong><span class="muted">You get tracking by email once it ships.</span></li>
+      </ol>
+      {{if .shipTo}}<h3>Shipping to</h3><p class="muted ship-to">{{.shipTo}}</p>{{end}}
+      <p class="muted small">Ordered {{.date}}</p>
+    </div>
+  </div>
+  <a class="btn btn-dark" href="/#shop">Continue shopping</a>
+  {{end}}
+</section>
+{{end}}
