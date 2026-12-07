@@ -121,6 +121,7 @@
 .order-status h1, .order-status p { margin: 0; }
 .booked-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; color: #1e9f78; background: color-mix(in srgb, #1e9f78 12%, transparent); }
 .booked-icon .zen-icon { width: 32px; height: 32px; }
+.booked-icon.is-off { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
 .booked-icon.waiting { color: var(--zen-light-brand-9); background: var(--zen-light-brand-3); animation: pulse 1.4s ease-in-out infinite; }
 
 .auth { min-height: 70vh; display: grid; place-items: center; padding: 1rem; }

@@ -3,6 +3,12 @@
 routerAdd("GET", "/cart", (e) => {
   const http = require(`${__hooks}/lib/http.js`);
   http.requireCart();
+  // Stripe's "back" link: end that unpaid checkout so its stock is free again, then show a clean /cart.
+  const back = e.request.url.query().get("back");
+  if (back) {
+    require(`${__hooks}/lib/orders.js`).abandon(back);
+    return e.redirect(303, "/cart");
+  }
   const views = require(`${__hooks}/views.js`);
   return e.html(200, views.cartPage(e));
 });
@@ -88,7 +94,7 @@ routerAdd("POST", "/checkout", (e) => {
     // Stripe's minimum; the webhook puts the stock back when it expires.
     expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
     success_url: `${origin}/thanks?order=${order.id}`,
-    cancel_url: `${origin}/cart`,
+    cancel_url: `${origin}/cart?back=${order.id}`,
     line_items: reserved.lines.map((line) => ({
       quantity: line.quantity,
       price_data: {

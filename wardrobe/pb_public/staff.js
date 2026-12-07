@@ -53,6 +53,18 @@ document.body.addEventListener("htmx:responseError", (event) => {
 
 document.body.addEventListener("htmx:sendError", () => showError(OFFLINE));
 
+// Only cancelling a paid order needs the warning, not marking it fulfilled. A "no" puts the menu back.
+document.body.addEventListener("htmx:confirm", (event) => {
+  const select = event.detail.elt;
+  if (!event.detail.question || !select.matches("select[name=status]")) return;
+  event.preventDefault();
+  if (select.value !== "cancelled" || confirm(event.detail.question)) {
+    event.detail.issueRequest(true);
+    return;
+  }
+  select.value = [...select.options].find((option) => option.defaultSelected)?.value ?? select.value;
+});
+
 document.querySelector("#signin-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = new FormData(event.target);

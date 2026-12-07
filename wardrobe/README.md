@@ -37,7 +37,8 @@ show **Not on sale yet**.
 
 With the key set, the cart lives in a cookie and prices are always read from
 your database. Checkout reserves the stock and creates a pending order before
-sending the buyer to Stripe; the session expires after 31 minutes. The signed
+sending the buyer to Stripe; the session expires after 31 minutes, or at once
+if the buyer follows Stripe's back link to the shop. The signed
 webhook marks the order paid, records the customer, emails a receipt and
 writes the audit log. An expired or failed payment cancels the order and puts
 the stock back. A cron asks Stripe every 15 minutes about any checkout a

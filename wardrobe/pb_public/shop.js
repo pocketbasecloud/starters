@@ -66,6 +66,11 @@ document.addEventListener("click", (event) => {
     if (!link || link.getAttribute("href").startsWith("/#")) closeCart();
     return;
   }
+  // A menu link can just scroll this page (/#shop): fold the phone menu so it doesn't cover what was opened.
+  if (event.target.closest("#menu a")) {
+    document.querySelector("#menu").classList.remove("is-open");
+    document.querySelector("[data-toggle='menu']")?.setAttribute("aria-expanded", "false");
+  }
   const toggle = event.target.closest("[data-toggle='menu']");
   if (toggle) {
     const menu = document.querySelector("#menu");

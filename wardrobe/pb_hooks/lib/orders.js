@@ -221,6 +221,28 @@ function applyStripeEvent(event) {
   return result;
 }
 
+// The buyer came back from Stripe without paying: end that checkout now, so its stock
+// goes back on the shelf at once instead of when the session times out.
+function abandon(orderId) {
+  if (!ID.test(orderId || "")) return;
+  let order;
+  try {
+    order = $app.findRecordById("orders", orderId);
+  } catch {
+    return;
+  }
+  const sessionId = order.getString("stripe_session");
+  if (order.getString("status") !== "pending" || !sessionId) return;
+  try {
+    // Stripe only expires a session that is still open, so a paid order is never cancelled here.
+    const stripe = require(`${__hooks}/lib/stripe.js`);
+    const session = stripe.expireSession(sessionId);
+    if (session.status === "expired") applyStripeEvent({ type: "checkout.session.expired", data: { object: session } });
+  } catch (error) {
+    $app.logger().warn("abandon checkout failed", "order", order.id, "error", String(error));
+  }
+}
+
 function staleCutoff() {
   return new Date(Date.now() - STALE_MINUTES * 60 * 1000).toISOString().replace("T", " ");
 }
@@ -315,4 +337,4 @@ function setStock(variantId, value, actor) {
   return $app.findRecordById("variants", variantId);
 }
 
-module.exports = { STATUSES, STAFF_STATUSES, number, itemsOf, createPending, cancel, applyStripeEvent, reconcile, setStatus, setStock };
+module.exports = { STATUSES, STAFF_STATUSES, number, itemsOf, createPending, cancel, abandon, applyStripeEvent, reconcile, setStatus, setStock };

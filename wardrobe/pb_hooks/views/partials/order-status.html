@@ -2,7 +2,8 @@
 <section class="order-status" id="order-status"
   {{if and (eq .status "pending") (not $.poll.expired)}}hx-get="/thanks/status?order={{.id}}&amp;attempt={{$.poll.next}}" hx-trigger="every 2s" hx-swap="outerHTML"{{end}}>
   <div class="order-hero">
-    <span class="booked-icon {{if and (eq .status "pending") (not $.poll.expired)}}waiting{{end}}" aria-hidden="true">{{template "icon-check-circle"}}</span>
+    {{$off := or (eq .status "cancelled") (and (eq .status "pending") $.poll.expired)}}
+    <span class="booked-icon {{if and (eq .status "pending") (not $.poll.expired)}}waiting{{end}}{{if $off}}is-off{{end}}" aria-hidden="true">{{if $off}}{{template "icon-alert"}}{{else}}{{template "icon-check-circle"}}{{end}}</span>
     {{if and (eq .status "pending") $.poll.expired}}
     <h1 class="page-title">We couldn't confirm your payment yet</h1>
     <p class="muted">If you were charged, check your email for a receipt, or contact us.</p>

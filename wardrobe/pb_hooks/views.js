@@ -218,7 +218,7 @@ function page(e, name, meta, data) {
     site: siteName(),
     year: new Date().getFullYear(),
     store: settings.current(),
-    cart: cartState(e),
+    cart: cartState(e, data.cartLines),
     nav: navCategories(),
     query: meta.query || "",
     policies: POLICY_LINKS,
@@ -630,7 +630,8 @@ module.exports = {
 
   thanks(e, orderId) {
     const order = orderById(orderId);
-    return page(e, "thanks", { title: `Thank you · ${siteName()}` }, { order: order ? orderData(order) : null, poll: statusPoll(0) });
+    // The route has just cleared the cart cookie, but this request still carries it: show the cart as empty.
+    return page(e, "thanks", { title: `Thank you · ${siteName()}` }, { order: order ? orderData(order) : null, poll: statusPoll(0), cartLines: orderId ? [] : undefined });
   },
 
   orderStatus(orderId, attempt) {
