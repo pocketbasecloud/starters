@@ -201,7 +201,7 @@ function categoryTiles() {
 
 function freeShipping(subtotal, store) {
   const threshold = store.free_shipping_over;
-  if (!threshold) return null;
+  if (!threshold || settings.flatFee(store) === 0) return null;
   const remaining = Math.max(0, threshold - subtotal);
   return { threshold: money(threshold), remaining: money(remaining), reached: remaining === 0, percent: Math.min(100, Math.round((subtotal / threshold) * 100)) };
 }
@@ -468,10 +468,10 @@ const POLICIES = {
   shipping: (store) => ({
     heading: "Shipping",
     paragraphs: [
-      store.shipping_fee > 0 ? `Orders ship for a flat ${money(store.shipping_fee)}.` : "Every order ships free.",
-      store.free_shipping_over > 0 ? `Orders of ${money(store.free_shipping_over)} or more ship free.` : "",
+      settings.flatFee(store) > 0 ? `Orders ship for a flat ${money(store.shipping_fee)}.` : "Every order ships free.",
+      settings.flatFee(store) > 0 && store.free_shipping_over > 0 ? `Orders of ${money(store.free_shipping_over)} or more ship free.` : "",
       store.ship_countries.length > 0 ? `We ship to: ${store.ship_countries.join(", ")}.` : "",
-      "Orders leave within two business days. You get an email with tracking once it ships.",
+      "Orders leave within two business days.",
     ].filter(Boolean),
   }),
   returns: () => ({
@@ -487,7 +487,7 @@ const POLICIES = {
     paragraphs: [
       "We keep only what we need to ship your order: your name, email and shipping address.",
       "Payments are handled by Stripe. Your card details never reach this shop.",
-      "Sign up for the newsletter only if you want it. One click in any email unsubscribes you.",
+      "The newsletter is only for people who sign up. Ask us and we take your email off the list.",
     ],
   }),
 };

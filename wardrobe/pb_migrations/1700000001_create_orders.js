@@ -122,7 +122,7 @@ migrate((app) => {
       { type: "text", name: "shipping_note", max: 200 },
       { type: "number", name: "shipping_fee", onlyInt: true, min: 0, help: "Flat shipping in cents. 0 ships free." },
       { type: "number", name: "free_shipping_over", onlyInt: true, min: 0, help: "Orders at or above this subtotal ship free, in cents. 0 turns it off." },
-      { type: "text", name: "ship_countries", max: 400, pattern: "^$|^[A-Z]{2}(,[A-Z]{2})*$", help: "Countries Stripe asks a shipping address for, such as US,CA,GB. Empty skips the address." },
+      { type: "text", name: "ship_countries", max: 400, pattern: "^$|^[A-Z]{2}(,[A-Z]{2})*$", help: "Countries Stripe asks a shipping address for, such as US,CA,GB. Empty skips the address and the shipping fee." },
       { type: "number", name: "low_stock", onlyInt: true, min: 0, help: "Show “Only N left” and list it for staff at or below this" },
     ],
   });

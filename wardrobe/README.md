@@ -9,7 +9,8 @@ server.
 
 1. **Name and look**: set *Application name* in PocketBase settings, and the
    currency, tagline, shipping fee, free-shipping threshold and ship-to
-   countries in the `settings` collection.
+   countries in the `settings` collection. Leave the countries empty only if
+   you don't ship: Stripe then asks for no address and no shipping is charged.
 2. **Products**: replace the samples in `products`. Price is in cents
    (`2800` is 28.00); set `compare_at_price` to show a sale badge; tick
    **featured** for the bestseller badge and **active** to show it.

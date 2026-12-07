@@ -267,8 +267,15 @@ function setStatus(orderId, status, actor) {
     }
     const previous = order.getString("status");
     if (previous === status) return;
-    if (previous === "pending") return (problem = "This order has not been paid yet");
-    if (previous === "cancelled") return (problem = "A cancelled order stays cancelled");
+    // Return nothing from the transaction callback: a returned string is not an error and breaks the request.
+    if (previous === "pending") {
+      problem = "This order has not been paid yet";
+      return;
+    }
+    if (previous === "cancelled") {
+      problem = "A cancelled order stays cancelled";
+      return;
+    }
     order.set("status", status);
     txApp.save(order);
     let detail = `Order ${number(order)}: ${previous} → ${status}`;

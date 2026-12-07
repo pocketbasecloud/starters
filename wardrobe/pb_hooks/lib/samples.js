@@ -28,7 +28,12 @@ function files(dir, names) {
 function attach(app) {
   const dir = folder(app);
   if (!dir) return;
-  const colorPhotos = app.findCollectionByNameOrId("color_photos");
+  let colorPhotos;
+  try {
+    colorPhotos = app.findCollectionByNameOrId("color_photos");
+  } catch {
+    return; // first start: migrations run after bootstrap, and migration 1700000003 attaches the photos
+  }
   let attached = 0;
   for (const [slug, photos] of Object.entries(PHOTOS)) {
     let product;

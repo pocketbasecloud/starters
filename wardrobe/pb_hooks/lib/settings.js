@@ -19,9 +19,14 @@ function current() {
   }
 }
 
+// With no ship-to countries, Stripe collects no address and charges no shipping, so the shop charges none either.
+function flatFee(store) {
+  return store.ship_countries.length > 0 ? store.shipping_fee : 0;
+}
+
 function shippingFor(subtotal, store) {
   if (store.free_shipping_over > 0 && subtotal >= store.free_shipping_over) return 0;
-  return store.shipping_fee;
+  return flatFee(store);
 }
 
 function money(amount, currency) {
@@ -32,4 +37,4 @@ function money(amount, currency) {
   return `${symbol}${thousands(Math.floor(amount / 100))}.${String(amount % 100).padStart(2, "0")}`;
 }
 
-module.exports = { current, shippingFor, money };
+module.exports = { current, flatFee, shippingFor, money };
