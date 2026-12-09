@@ -17,10 +17,11 @@
     <span class="eyebrow">{{if .demo}}Demo order{{else}}Order{{end}} #{{.number}}</span>
     <h1 class="page-title">Thank you{{if .name}}, {{.name}}{{end}}!</h1>
     {{if .demo}}<p class="muted">Your demo order is confirmed. It was a demo: no money was taken, no email was sent and nothing ships.</p>
+    {{else if .cod}}<p class="muted">Your order is placed. Pay <strong>{{.total}}</strong> in cash when it arrives{{if .email}}. We sent a confirmation to <strong>{{.email}}</strong>{{end}}.</p>
     {{else}}<p class="muted">Your order is confirmed{{if .email}}. We sent a confirmation to <strong>{{.email}}</strong>{{end}}.</p>{{end}}
     {{end}}
   </div>
-  {{if or (eq .status "paid") (eq .status "fulfilled")}}
+  {{if or (eq .status "paid") (eq .status "confirmed") (eq .status "fulfilled")}}
   <div class="order-grid">
     <div class="order-card">
       <h2>Order summary</h2>
@@ -41,6 +42,7 @@
         <li><strong>Confirmation</strong><span class="muted">We email your order confirmation.</span></li>
         <li><strong>Packing</strong><span class="muted">Your order leaves within two business days.</span></li>
         <li><strong>On its way</strong><span class="muted">We ship it to the address below.</span></li>
+        {{if .cod}}<li><strong>Pay on delivery</strong><span class="muted">Have {{.total}} in cash ready for the courier{{if .phone}}. They call {{.phone}} if they can't find you{{end}}.</span></li>{{end}}
       </ol>
       {{if .shipTo}}<h3>Shipping to</h3><p class="muted ship-to">{{.shipTo}}</p>{{end}}
       <p class="muted small">Ordered {{.date}}</p>

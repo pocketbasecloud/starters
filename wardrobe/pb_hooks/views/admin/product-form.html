@@ -1,0 +1,31 @@
+<form class="zen-card panel admin-form" data-tone="shadow" data-spacing="medium"
+  {{if .isNew}}hx-post="/admin/products"{{else}}hx-patch="/admin/products/{{.product.id}}"{{end}} hx-target="#product-form" hx-disabled-elt="find button[type=submit]"><div class="zen-card__content">
+  <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Details</h2>
+  {{if .notice}}{{template "saved" .notice}}{{end}}
+  <label class="field"><span>Name</span><input name="name" value="{{.product.name}}" maxlength="120" required></label>
+  <label class="field"><span>Web address</span>
+    <span class="input-prefix"><span>/products/</span><input name="slug" value="{{.product.slug}}" maxlength="120" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="made from the name"></span>
+  </label>
+  <label class="field"><span>Category</span>
+    <select name="category"><option value="">No category</option>{{range .categories}}<option value="{{.id}}" {{if .selected}}selected{{end}}>{{.name}}</option>{{end}}</select>
+  </label>
+  <div class="field-row">
+    <label class="field"><span>Price ({{.currency}})</span><input name="price" value="{{.product.price}}" inputmode="decimal" required placeholder="{{if .decimals}}58.00{{else}}150000{{end}}"></label>
+    <label class="field"><span>Original price, for a sale</span><input name="compare_at_price" value="{{.product.compareAt}}" inputmode="decimal" placeholder="Not on sale"></label>
+  </div>
+  <p class="hint">Every size and colour sells at this price. An original price above it shows the product as on sale.</p>
+  <label class="field"><span>Short summary</span><input name="summary" value="{{.product.summary}}" maxlength="200" placeholder="One line for product cards"></label>
+  <label class="field"><span>Description</span><textarea name="description" rows="6">{{.product.description}}</textarea></label>
+  <label class="field"><span>Fit, fabric and care</span><textarea name="details" rows="4">{{.product.details}}</textarea></label>
+  <p class="hint">Description and care take simple HTML: <code>&lt;p&gt;</code>, <code>&lt;ul&gt;&lt;li&gt;</code>, <code>&lt;strong&gt;</code>.</p>
+  <div class="checks">
+    <label class="check"><input type="checkbox" name="active" {{if .product.active}}checked{{end}}><span><strong>Show in the shop</strong><span class="muted">Buyers can find and buy it.</span></span></label>
+    <label class="check"><input type="checkbox" name="featured" {{if .product.featured}}checked{{end}}><span><strong>Featured</strong><span class="muted">Listed first on the home page.</span></span></label>
+  </div>
+  <div id="product-error" class="error-slot"></div>
+  <div class="form-actions">
+    <button type="submit" class="zen-button" data-size="md" data-appearance="main" data-level="primary" data-variant="primary"><span class="zen-button__label zen-type-button-label-m">{{if .isNew}}Create product{{else}}Save{{end}}</span></button>
+    {{if not .isNew}}<button type="button" class="zen-button" data-size="md" data-appearance="main" data-level="danger-subtle" data-variant="danger-subtle"
+      hx-delete="/admin/products/{{.product.id}}" hx-disabled-elt="this" hx-confirm="Delete {{.product.name}} with its sizes and photos? Past orders keep their details. To take it out of the shop for now, untick Show in the shop instead."><span class="zen-button__label zen-type-button-label-m">Delete product</span></button>{{end}}
+  </div>
+</div></form>

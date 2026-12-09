@@ -68,8 +68,8 @@
       </div>
       <div class="wrap footer-bottom">
         <span>© {{.year}} {{.site}}</span>
-        <span class="pay-methods" aria-label="Payment methods"><span>Visa</span><span>Mastercard</span><span>Amex</span><span>Apple Pay</span><span>Google Pay</span></span>
-        <span>{{template "icon-lock"}} Secure checkout by Stripe</span>
+        <span class="pay-methods" aria-label="Payment methods">{{if or .payments.stripe .payments.demo}}<span>Visa</span><span>Mastercard</span><span>Amex</span><span>Apple Pay</span><span>Google Pay</span>{{end}}{{if .payments.cod}}<span>Cash on delivery</span>{{end}}</span>
+        {{if or .payments.stripe .payments.demo}}<span>{{template "icon-lock"}} Secure checkout by Stripe</span>{{end}}
       </div>
     </footer>
   </div>

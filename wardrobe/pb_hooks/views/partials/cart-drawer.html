@@ -40,10 +40,14 @@
   <div class="summary-line muted"><span>Shipping</span><span>{{.basket.shipping}}</span></div>
   <p class="muted small">Prices include taxes where applicable. Items are held for 30 minutes while you pay.</p>
   <div id="cart-error"></div>
+  {{if and .cart.page (not .basket.blocked)}}
+  <a class="btn btn-dark btn-block" href="/checkout">{{template "icon-lock"}} Check out · {{.basket.total}}</a>
+  {{else}}
   <form hx-post="/checkout" hx-disabled-elt="find button">
     {{template "honeypot.html"}}
     <button type="submit" class="btn btn-dark btn-block" {{if .basket.blocked}}disabled{{end}}>{{template "icon-lock"}} Check out · {{.basket.total}}</button>
   </form>
+  {{end}}
   <a class="btn btn-ghost btn-block" href="/cart">View cart</a>
 </div>
 {{end}}

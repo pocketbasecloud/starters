@@ -1,0 +1,48 @@
+<form class="settings-grid" hx-patch="/admin/settings" hx-target="#settings-form" hx-disabled-elt="find button[type=submit]">
+  <div class="admin-stack">
+    <section class="zen-card panel admin-form" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+      <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Payments</h2>
+      <label class="check check-card"><input type="checkbox" name="cod" {{if .store.cod}}checked{{end}}><span><strong>Cash on delivery</strong><span class="muted">Buyers can order without a card: they give a phone and address, and pay the courier. The order holds its stock; mark the cash collected in Orders.</span></span></label>
+      <div class="check check-card is-static {{if .payments.stripe}}is-on{{end}}">
+        {{if .payments.stripe}}{{template "icon-check-circle"}}{{else}}{{template "icon-close"}}{{end}}
+        <span><strong>Card (Stripe)</strong><span class="muted">{{if .payments.stripe}}On, {{.payments.stripeMode}} mode.{{if not .payments.webhook}} Set <code>STRIPE_WEBHOOK_SECRET</code> too, so card orders confirm at once.{{end}}{{else}}Off. Set <code>STRIPE_SECRET_KEY</code> (and <code>STRIPE_WEBHOOK_SECRET</code>) on the server to take cards. Keys never go in this form.{{end}}</span></span>
+      </div>
+      <p class="hint">{{if .payments.demo}}With neither on, checkout is a demo that takes no money.{{else if not (or .payments.stripe .store.cod)}}With neither on, the shop is browse-only.{{else}}Turn both off and the shop {{if .payments.demoOff}}becomes browse-only{{else}}goes back to a demo checkout{{end}}.{{end}}</p>
+    </div></section>
+
+    <section class="zen-card panel admin-form" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+      <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Shop</h2>
+      <label class="field"><span>Shop name</span><input name="site" value="{{.site}}" maxlength="100" required></label>
+      <label class="field"><span>Tagline</span><input name="tagline" value="{{.store.tagline}}" maxlength="200" placeholder="Shown on the home page and in search results"></label>
+      <label class="field"><span>Announcement bar</span><input name="shipping_note" value="{{.store.shipping_note}}" maxlength="200" placeholder="Free shipping over $100. Free returns for 30 days."></label>
+      <p class="hint">The announcement shows above every page and on each product. Leave it empty to hide the bar.</p>
+    </div></section>
+  </div>
+
+  <div class="admin-stack">
+    <section class="zen-card panel admin-form" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+      <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Shipping</h2>
+      <div class="field-row">
+        <label class="field"><span>Flat shipping fee ({{.store.code}})</span><input name="shipping_fee" value="{{.store.shippingFee}}" inputmode="decimal"></label>
+        <label class="field"><span>Free shipping from</span><input name="free_shipping_over" value="{{.store.freeOver}}" inputmode="decimal" placeholder="Off"></label>
+      </div>
+      <label class="field"><span>Ship-to countries</span><input name="ship_countries" value="{{.store.countries}}" placeholder="US, CA, GB" autocapitalize="characters"></label>
+      <p class="hint">Two-letter codes. Card checkout asks for an address in these; leave it empty to sell without shipping (no address, no fee). Cash on delivery always asks for an address.</p>
+      <label class="field field-short"><span>Low stock at</span><input name="low_stock" type="number" min="0" max="1000" step="1" value="{{.store.low_stock}}"></label>
+      <p class="hint">Sizes with this many or fewer left show “Only N left” in the shop and under Low stock.</p>
+    </div></section>
+
+    <section class="zen-card panel admin-form" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+      <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Currency and email</h2>
+      <label class="field field-short"><span>Currency</span><input name="currency" value="{{.store.currency}}" maxlength="3" pattern="[A-Za-z]{3}" required></label>
+      <p class="hint">A three-letter code such as usd, eur, gbp or vnd. Changing it doesn't convert prices: update them after.</p>
+      <p class="hint">Order emails: {{if .payments.mail}}sent through {{.payments.mail}}.{{else}}SMTP is off, so buyers may get no confirmation.{{end}} Sender and SMTP live in <a href="/_/#/settings/mail" target="_blank" rel="noopener">PocketBase mail settings</a>.</p>
+    </div></section>
+  </div>
+
+  <div class="settings-actions">
+    {{if .notice}}{{template "saved" .notice}}{{end}}
+    <div id="settings-error" class="error-slot"></div>
+    <button type="submit" class="zen-button" data-size="md" data-appearance="main" data-level="primary" data-variant="primary"><span class="zen-button__label zen-type-button-label-m">Save settings</span></button>
+  </div>
+</form>

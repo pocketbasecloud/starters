@@ -1,6 +1,7 @@
 import { inlineError, OFFLINE, requestFailure } from "/messages.js";
 
 const ERROR_SLOTS = [
+  ["#checkout", "#checkout-error"],
   ["#cart", "#cart-error"],
   ["#cart-drawer", "#cart-error"],
   ["#picker", "#buy-error"],
@@ -128,3 +129,20 @@ document.addEventListener("submit", (event) => {
     input.focus();
   }
 });
+
+// Checkout page: the contact and address fields are only for cash on delivery. While Card is
+// chosen they are disabled, so the browser doesn't ask for them, and hidden by the stylesheet.
+const checkoutForm = document.querySelector("#checkout-form");
+if (checkoutForm) {
+  const details = checkoutForm.querySelector(".cod-details");
+  const button = checkoutForm.querySelector("button[type=submit]");
+  const sync = () => {
+    const cod = checkoutForm.elements.payment.value === "cod";
+    details.disabled = !cod;
+    button.querySelector(".checkout-label").textContent = cod ? button.dataset.codLabel : button.dataset.cardLabel;
+  };
+  checkoutForm.addEventListener("change", (event) => {
+    if (event.target.name === "payment") sync();
+  });
+  sync();
+}

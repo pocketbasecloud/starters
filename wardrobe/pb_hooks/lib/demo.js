@@ -1,17 +1,20 @@
-// Demo mode: with no STRIPE_SECRET_KEY the shop still sells, through a checkout page
-// of its own that takes no money, so anyone can try the whole purchase. Its orders are
-// flagged `demo`, send no email, and the mode ends as soon as a Stripe key is set.
-// DEMO_CHECKOUT=off keeps a shop without a key browse-only instead.
+// Demo mode: with no way to pay set up (no STRIPE_SECRET_KEY and cash on delivery off)
+// the shop still sells, through a checkout page of its own that takes no money, so anyone
+// can try the whole purchase. Its orders are flagged `demo`, send no email, and the mode
+// ends as soon as a Stripe key is set or cash on delivery is turned on.
+// DEMO_CHECKOUT=off keeps such a shop browse-only instead.
 const audit = require(`${__hooks}/lib/audit.js`);
+const buyers = require(`${__hooks}/lib/buyer.js`);
 
 const ID = /^[a-z0-9]{15}$/;
 // The same 31 minutes a Stripe checkout lives.
 const EXPIRES_MINUTES = 31;
-const SAMPLE_BUYER = { name: "Alex Demo", email: "alex@example.com", line1: "1 Sample Street", city: "Springfield", postal_code: "12345" };
+const SAMPLE_BUYER = buyers.SAMPLE;
 
 function active() {
   const stripe = require(`${__hooks}/lib/stripe.js`);
-  return !stripe.configured() && String($os.getenv("DEMO_CHECKOUT") || "").toLowerCase() !== "off";
+  if (stripe.configured() || String($os.getenv("DEMO_CHECKOUT") || "").toLowerCase() === "off") return false;
+  return !require(`${__hooks}/lib/settings.js`).current().cod;
 }
 
 function expired(order) {
@@ -29,32 +32,9 @@ function find(orderId) {
   }
 }
 
-function clean(value, max) {
-  return String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
-}
-
 // Reads the buyer's details from the demo checkout form. Returns { buyer } or { problem }.
 function buyerFrom(body, countries) {
-  const buyer = {
-    name: clean(body.name, 200),
-    email: clean(body.email, 254).toLowerCase(),
-    line1: clean(body.line1, 200),
-    city: clean(body.city, 100),
-    postal_code: clean(body.postal_code, 20),
-    country: clean(body.country, 2).toUpperCase(),
-  };
-  if (!buyer.name) return { problem: "Enter a name." };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyer.email)) return { problem: "Enter an email address, such as alex@example.com." };
-  if (countries.length > 0) {
-    if (!buyer.line1 || !buyer.city) return { problem: "Enter a street and city to ship to." };
-    if (!countries.includes(buyer.country)) return { problem: "Choose a country we ship to." };
-  }
-  return { buyer };
-}
-
-function shipTo(buyer, countries) {
-  if (countries.length === 0) return "";
-  return clean([buyer.name, buyer.line1, [buyer.city, buyer.postal_code].filter(Boolean).join(" "), buyer.country].filter(Boolean).join(", "), 600);
+  return buyers.read(body, countries);
 }
 
 // Marks a pending demo order paid. No customer record and no email: nobody paid.
@@ -71,7 +51,7 @@ function pay(orderId, buyer, countries) {
     if (!order.getBool("demo") || order.getString("status") !== "pending") return;
     order.set("email", buyer.email);
     order.set("name", buyer.name);
-    order.set("ship_to", shipTo(buyer, countries));
+    order.set("ship_to", buyers.shipTo(buyer, countries.length > 0));
     order.set("status", "paid");
     txApp.save(order);
     audit.record(txApp, { actor: "demo", action: "order.paid", target: `orders/${order.id}`, detail: `Demo order ${orders.number(order)} paid; no money was taken` });

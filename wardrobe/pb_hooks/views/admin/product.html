@@ -1,0 +1,32 @@
+<title>{{.title}} · {{.site}} admin</title>
+<nav class="admin-crumbs" aria-label="Breadcrumb"><a href="/admin/products">Products</a><span aria-hidden="true">/</span><span aria-current="page">{{.title}}</span></nav>
+{{if .isNew}}
+<header class="admin-head">
+  <div>
+    <h1 class="zen-text zen-heading zen-type-heading-1" data-tone="strongest">New product</h1>
+    <p class="zen-text zen-type-body-base-regular" data-tone="base">Save it first; then add its colours, sizes, stock and photos.</p>
+  </div>
+</header>
+<div id="product-form" class="product-new">{{template "product-form.html" .form}}</div>
+{{else}}
+<header class="admin-head">
+  <div>
+    <h1 class="zen-text zen-heading zen-type-heading-1" data-tone="strongest">{{.form.product.name}}</h1>
+    <p class="zen-text zen-type-body-base-regular" data-tone="base">{{if .form.product.active}}In the shop at <a class="zen-link" data-tone="hyperlink" data-underline="hover" href="/products/{{.form.product.slug}}" target="_blank" rel="noopener">/products/{{.form.product.slug}}</a>{{else}}Hidden from the shop. Tick <strong>Show in the shop</strong> when it's ready.{{end}}</p>
+  </div>
+</header>
+{{if and .form.product.active (not .sellable)}}
+<div class="zen-inline-message admin-banner" data-tone="warning" role="note"><div class="zen-inline-message__container"><span class="zen-inline-message__icon" aria-hidden="true">{{template "icon-alert"}}</span><div class="zen-inline-message__content"><div class="zen-inline-message__text"><span class="zen-inline-message__caption zen-type-body-small-regular">Buyers can see this product but can't buy it: no size has stock. Add stock below.</span></div></div></div></div>
+{{end}}
+<div class="product-columns">
+  <div id="product-form">{{template "product-form.html" .form}}</div>
+  <div id="photos">{{template "photos.html" .photos}}</div>
+</div>
+<div id="variants">{{template "variants.html" .variants}}</div>
+{{if .history}}
+<section class="zen-card panel" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+  <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Recent changes</h2>
+  <ol class="timeline">{{range .history}}<li><span class="muted">{{.date}} · {{.actor}}</span><span>{{.detail}}</span></li>{{end}}</ol>
+</div></section>
+{{end}}
+{{end}}

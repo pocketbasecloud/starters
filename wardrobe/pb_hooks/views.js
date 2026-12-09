@@ -37,8 +37,8 @@ const SORTS = {
 const MAX_SWATCHES = 5;
 const FALLBACK_HEX = "#d9d4cc";
 const STATUS_POLLS = 60;
-const STATUS_TONES = { pending: "neutral", paid: "green", fulfilled: "blue", cancelled: "neutral" };
-// Names for the demo checkout's country list; any other code shows as itself.
+const STATUS_TONES = { pending: "neutral", paid: "green", confirmed: "green", fulfilled: "blue", cancelled: "neutral" };
+// Names for the checkout's country list; any other code shows as itself.
 const COUNTRIES = { AU: "Australia", AT: "Austria", BE: "Belgium", CA: "Canada", CH: "Switzerland", DE: "Germany", DK: "Denmark", ES: "Spain", FI: "Finland", FR: "France", GB: "United Kingdom", IE: "Ireland", IT: "Italy", JP: "Japan", NL: "Netherlands", NO: "Norway", NZ: "New Zealand", PT: "Portugal", SE: "Sweden", SG: "Singapore", US: "United States", VN: "Vietnam" };
 const POLICY_LINKS = [
   { slug: "shipping", name: "Shipping" },
@@ -209,9 +209,12 @@ function freeShipping(subtotal, store) {
   return { threshold: money(threshold), remaining: money(remaining), reached: remaining === 0, percent: Math.min(100, Math.round((subtotal / threshold) * 100)) };
 }
 
+// `page`: the cart's button opens the shop's checkout page (to choose cash on delivery)
+// instead of going straight to Stripe.
 function cartState(e, current) {
   const lines = current || cart.read(e);
-  return { enabled: http.checkoutOn(), count: lines.reduce((sum, line) => sum + line.quantity, 0) };
+  const ways = http.payments();
+  return { enabled: ways.stripe || ways.cod || ways.demo, page: ways.cod, count: lines.reduce((sum, line) => sum + line.quantity, 0) };
 }
 
 function page(e, name, meta, data) {
@@ -222,6 +225,7 @@ function page(e, name, meta, data) {
     year: new Date().getFullYear(),
     store: settings.current(),
     demo: demo.active(),
+    payments: http.payments(),
     cart: cartState(e, data.cartLines),
     nav: navCategories(),
     query: meta.query || "",
@@ -432,11 +436,18 @@ function orderData(order) {
   const items = orders.itemsOf($app, order);
   const status = order.getString("status");
   const currency = order.getString("currency");
+  const cod = orders.isCod(order);
+  const collected = cod && order.getString("collected") !== "";
   return {
     id: order.id,
     number: orders.number(order),
     email: order.getString("email"),
     name: order.getString("name"),
+    phone: order.getString("phone"),
+    cod,
+    collected,
+    collectedOn: collected ? order.getDateTime("collected").time().format("Jan 2, 2006") : "",
+    payment: order.getBool("demo") ? "Demo" : cod ? "Cash on delivery" : "Card",
     shipTo: order.getString("ship_to"),
     date: order.getDateTime("created").time().format("Jan 2, 2006"),
     subtotal: settings.money(order.getInt("subtotal"), currency),
@@ -455,7 +466,7 @@ function orderData(order) {
     tone: STATUS_TONES[status] || "neutral",
     final: status === "cancelled",
     demo: order.getBool("demo"),
-    statuses: orders.STAFF_STATUSES.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1), selected: value === status })),
+    statuses: orders.statusesFor(order).map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1), selected: value === status })),
   };
 }
 
@@ -491,7 +502,8 @@ const POLICIES = {
     heading: "Privacy",
     paragraphs: [
       "We keep only what we need to ship your order: your name, email and shipping address.",
-      "Payments are handled by Stripe. Your card details never reach this shop.",
+      "Card payments are handled by Stripe. Your card details never reach this shop.",
+      "For cash on delivery we also keep your phone number, so the courier can reach you.",
       "The newsletter is only for people who sign up. Ask us and we take your email off the list.",
     ],
   }),
@@ -529,6 +541,9 @@ function orderById(id) {
 
 module.exports = {
   shopUrl,
+
+  // Shared with admin-views.js.
+  shared: { siteName, money, safeHex, shots, colorPhotosFor, productShots, orderData, COUNTRIES, STATUS_TONES },
 
   home(e, query) {
     const store = settings.current();
@@ -607,7 +622,7 @@ module.exports = {
   },
 
   cartPanel(e, current) {
-    return fragment("cart-panel", { basket: cartData(e, current), cart: cartState(e, current) });
+    return fragment("cart-panel", { basket: cartData(e, current), cart: cartState(e, current), payments: http.payments() });
   },
 
   cartLink(e) {
@@ -644,6 +659,7 @@ module.exports = {
     return order ? fragment("order-status", { order: orderData(order), poll: statusPoll(attempt) }) : "";
   },
 
+  // The email a buyer gets once an order is paid by card or placed for cash on delivery.
   receiptEmail(orderId) {
     const order = orderById(orderId);
     // A demo order took no money and its email may be anyone's: never send it a receipt.
@@ -655,6 +671,17 @@ module.exports = {
       subject: `Order #${data.number} is confirmed`,
       html: render(["emails/order-paid.html"], { ...data, site: siteName() }),
     };
+  },
+
+  checkoutPage(e) {
+    const store = settings.current();
+    const ways = http.payments();
+    return page(e, "checkout", { title: `Checkout · ${siteName()}` }, {
+      basket: cartData(e),
+      stripe: ways.stripe,
+      shipping: store.ship_countries.length > 0,
+      countries: store.ship_countries.map((code, index) => ({ code, name: COUNTRIES[code] || code, selected: index === 0 })),
+    });
   },
 
   demoCheckout(e, order) {
@@ -682,7 +709,8 @@ module.exports = {
   },
 
   staffOrders(status) {
-    const filter = orders.STATUSES.includes(status) ? "status = {:status}" : "status != 'pending'";
+    // "paid" is the "To fulfil" list: card orders that are paid and cash orders waiting to ship.
+    const filter = status === "paid" ? "(status = 'paid' || status = 'confirmed')" : orders.STATUSES.includes(status) ? "status = {:status}" : "status != 'pending'";
     const records = $app.findRecordsByFilter("orders", filter, "-created", 100, 0, { status });
     return fragment("order-rows", { orders: records.map(orderData) });
   },

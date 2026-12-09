@@ -30,11 +30,15 @@
     <div class="summary-line summary-total"><span>Total</span><strong>{{.basket.total}}</strong></div>
     <p class="muted small">Prices include taxes where applicable. Your items are held for 30 minutes while you pay.</p>
     <div id="cart-error"></div>
+    {{if and .cart.page (not .basket.blocked)}}
+    <a class="btn btn-dark btn-block" href="/checkout">{{template "icon-lock"}} Check out</a>
+    {{else}}
     <form hx-post="/checkout" hx-disabled-elt="find button">
       {{template "honeypot.html"}}
-      <button type="submit" class="btn btn-dark btn-block" {{if .basket.blocked}}disabled{{end}}>{{template "icon-lock"}} Check out securely</button>
+      <button type="submit" class="btn btn-dark btn-block" {{if .basket.blocked}}disabled{{end}}>{{template "icon-lock"}} Check out{{if not .cart.page}} securely{{end}}</button>
     </form>
-    <p class="pay-note">Visa · Mastercard · Amex · Apple Pay · Google Pay</p>
+    {{end}}
+    <p class="pay-note">{{if .payments.cod}}{{if .payments.stripe}}Card or cash on delivery{{else}}Cash on delivery{{end}}{{else}}Visa · Mastercard · Amex · Apple Pay · Google Pay{{end}}</p>
   </aside>
   {{else}}
   <section class="empty">

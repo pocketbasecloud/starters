@@ -1,0 +1,3 @@
+<title>{{.title}} · {{.site}} admin</title>
+<nav class="admin-crumbs" aria-label="Breadcrumb"><a href="/admin/orders">Orders</a><span aria-hidden="true">/</span><span aria-current="page">#{{.order.number}}</span></nav>
+<div id="order-panel">{{template "order-detail.html" .}}</div>

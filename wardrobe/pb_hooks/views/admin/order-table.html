@@ -1,0 +1,26 @@
+{{define "order-table"}}
+<div class="zen-table admin-table">
+  <table class="zen-table__table" aria-label="Orders">
+    <thead><tr>
+      <th scope="col" class="zen-table__header" data-align="left"><span class="zen-table__head"><span class="zen-table__label zen-type-all-caps-s">Order</span></span></th>
+      <th scope="col" class="zen-table__header" data-align="left"><span class="zen-table__head"><span class="zen-table__label zen-type-all-caps-s">Customer</span></span></th>
+      <th scope="col" class="zen-table__header hide-sm" data-align="left"><span class="zen-table__head"><span class="zen-table__label zen-type-all-caps-s">Payment</span></span></th>
+      <th scope="col" class="zen-table__header" data-align="left"><span class="zen-table__head"><span class="zen-table__label zen-type-all-caps-s">Status</span></span></th>
+      <th scope="col" class="zen-table__header" data-align="right"><span class="zen-table__head"><span class="zen-table__label zen-type-all-caps-s">Total</span></span></th>
+    </tr></thead>
+    <tbody>
+      {{range .}}
+      <tr class="zen-table__row" data-clickable="true">
+        <td class="zen-table__cell" data-align="left"><span class="zen-table-text"><a class="zen-table-text__label zen-type-body-base-bold row-link" href="/admin/orders/{{.id}}">#{{.number}}</a><span class="zen-table-text__caption zen-type-caption-regular">{{.date}}</span></span></td>
+        <td class="zen-table__cell" data-align="left"><span class="zen-table-text"><span class="zen-table-text__label zen-type-body-base-regular">{{if .name}}{{.name}}{{else}}—{{end}}</span><span class="zen-table-text__caption zen-type-caption-regular">{{if .email}}{{.email}} · {{end}}{{.itemsLabel}}</span></span></td>
+        <td class="zen-table__cell hide-sm" data-align="left">{{template "payment-badge" .}}</td>
+        <td class="zen-table__cell" data-align="left"><span class="zen-badge" data-size="small" data-tone="{{.tone}}" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">{{.label}}</span></span></td>
+        <td class="zen-table__cell amount" data-align="right">{{.total}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}
+
+{{define "payment-badge"}}{{if .demo}}<span class="zen-badge" data-size="small" data-tone="orange" data-background="subtle" title="Placed in demo mode: no money was taken. Don't ship it."><span class="zen-badge__text zen-type-body-small-medium">Demo</span></span>{{else if .cod}}{{if .collected}}<span class="zen-badge" data-size="small" data-tone="green" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">Cash collected</span></span>{{else if eq .status "cancelled"}}<span class="zen-badge" data-size="small" data-tone="neutral" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">Cash on delivery</span></span>{{else}}<span class="zen-badge" data-size="small" data-tone="yellow" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">Cash to collect</span></span>{{end}}{{else}}<span class="zen-badge" data-size="small" data-tone="neutral" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">Card</span></span>{{end}}{{end}}

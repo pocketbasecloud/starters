@@ -36,7 +36,7 @@
         <button id="signout" type="button" class="zen-button" data-size="sm" data-appearance="main" data-level="secondary" data-variant="secondary"><span class="zen-button__icon" aria-hidden="true">{{template "icon-log-out"}}</span><span class="zen-button__label zen-type-button-label-s">Sign out</span></button>
       </div>
     </div>
-    <p class="zen-text zen-type-body-base-regular zen-page-header__description" data-tone="base">Paid orders appear here as soon as Stripe confirms them, with the size, colour and shipping address to pack.</p>
+    <p class="zen-text zen-type-body-base-regular zen-page-header__description" data-tone="base">Orders appear here once they are paid by card or placed for cash on delivery, with the size, colour and address to pack.</p>
   </header>
   <div class="error-slot"></div>
   <form id="filters" class="toolbar" onsubmit="return false">
@@ -45,7 +45,8 @@
         <option value="paid">To fulfil</option>
         <option value="fulfilled">Fulfilled</option>
         <option value="cancelled">Cancelled</option>
-        <option value="">All paid orders</option>
+        <option value="confirmed">Cash on delivery, to ship</option>
+        <option value="">All orders</option>
       </select>
     </label>
   </form>

@@ -69,6 +69,18 @@ routerAdd("GET", "/cart/drawer", (e) => {
   return e.html(200, views.cartDrawer(e));
 });
 
+// The shop's own checkout page, where a buyer picks card or cash on delivery and, for cash,
+// gives a phone and address. Only shown while cash on delivery is on; otherwise the cart
+// goes straight to Stripe (or the demo checkout).
+routerAdd("GET", "/checkout", (e) => {
+  const http = require(`${__hooks}/lib/http.js`);
+  http.requireCart();
+  const cart = require(`${__hooks}/lib/cart.js`);
+  if (!http.payments().cod || cart.resolve(cart.read(e)).length === 0) return e.redirect(303, "/cart");
+  const views = require(`${__hooks}/views.js`);
+  return e.html(200, views.checkoutPage(e));
+});
+
 routerAdd("POST", "/checkout", (e) => {
   const http = require(`${__hooks}/lib/http.js`);
   http.requireCart();
@@ -76,15 +88,34 @@ routerAdd("POST", "/checkout", (e) => {
   const orders = require(`${__hooks}/lib/orders.js`);
   const settings = require(`${__hooks}/lib/settings.js`);
   const stripe = require(`${__hooks}/lib/stripe.js`);
-  if (http.isBot(e.requestInfo().body)) return e.html(200, "");
+  const body = e.requestInfo().body;
+  // The checkout page sends `payment`; the cart and the drawer don't.
+  const slot = body.payment === undefined ? "#cart-error" : "#checkout-error";
+  if (http.isBot(body)) return e.html(200, "");
   const lines = cart.resolve(cart.read(e));
-  if (lines.length === 0) return http.refuse(e, 422, "Your cart is empty.");
+  if (lines.length === 0) return http.refuse(e, 422, "Your cart is empty.", slot);
 
   const store = settings.current();
-  const demo = require(`${__hooks}/lib/demo.js`).active();
+  const ways = http.payments();
+  if (String(body.payment || "") === "cod") {
+    if (!ways.cod) return http.refuse(e, 422, "Cash on delivery isn't offered right now. Pay by card instead.", slot);
+    const read = require(`${__hooks}/lib/buyer.js`).read(body, store.ship_countries, { phone: true, address: true });
+    if (read.problem) return http.refuse(e, 422, read.problem, slot);
+    const placed = orders.placeCod(lines, store, read.buyer);
+    if (placed.shortages.length > 0) return http.refuse(e, 422, `${placed.shortages.join(". ")}. Update your cart and try again.`, slot);
+    if (!placed.order) return http.refuse(e, 422, "Your cart is empty.", slot);
+    const views = require(`${__hooks}/views.js`);
+    const confirmation = views.receiptEmail(placed.order.id);
+    if (confirmation) require(`${__hooks}/lib/mail.js`).send($app, confirmation);
+    e.response.header().set("HX-Redirect", `/thanks?order=${placed.order.id}`);
+    return e.html(200, "");
+  }
+  if (!ways.stripe && !ways.demo) return http.refuse(e, 422, "Choose cash on delivery to place this order.", slot);
+
+  const demo = ways.demo;
   const reserved = orders.createPending(lines, store, { demo });
-  if (reserved.shortages.length > 0) return http.refuse(e, 422, `${reserved.shortages.join(". ")}. Update your cart and try again.`);
-  if (!reserved.order) return http.refuse(e, 422, "Your cart is empty.");
+  if (reserved.shortages.length > 0) return http.refuse(e, 422, `${reserved.shortages.join(". ")}. Update your cart and try again.`, slot);
+  if (!reserved.order) return http.refuse(e, 422, "Your cart is empty.", slot);
   const order = reserved.order;
   if (demo) {
     e.response.header().set("HX-Redirect", `/demo/pay/${order.id}`);
@@ -131,7 +162,7 @@ routerAdd("POST", "/checkout", (e) => {
   } catch (error) {
     $app.logger().error("stripe checkout failed", "error", String(error), "order", order.id);
     orders.cancel(order.id, "system", `Checkout for order ${orders.number(order)} could not start; stock returned`);
-    return http.refuse(e, 502, "Checkout is unavailable right now. Try again in a minute.");
+    return http.refuse(e, 502, "Checkout is unavailable right now. Try again in a minute.", slot);
   }
   order.set("stripe_session", String(session.id).slice(0, 255));
   $app.save(order);

@@ -1,0 +1,53 @@
+<title>{{.title}} · {{.site}} admin</title>
+<header class="admin-head">
+  <div>
+    <h1 class="zen-text zen-heading zen-type-heading-1" data-tone="strongest">Products</h1>
+    <p class="zen-text zen-type-body-base-regular" data-tone="base">Prices, photos, sizes and stock. A product shows in the shop while it is active.</p>
+  </div>
+  <a class="zen-button" data-size="md" data-appearance="main" data-level="primary" data-variant="primary" href="/admin/products/new"><span class="zen-button__icon" aria-hidden="true">{{template "icon-plus"}}</span><span class="zen-button__label zen-type-button-label-m">New product</span></a>
+</header>
+
+<div class="zen-card panel" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+  <div class="admin-toolbar">
+    <form class="admin-filter" action="/admin/products" method="get" role="search">
+      <label class="field field-inline field-search"><span class="zen-visually-hidden">Search products</span>
+        <input type="search" name="q" value="{{.q}}" placeholder="Search products">
+      </label>
+    </form>
+  </div>
+  {{if .rows}}
+  <div class="zen-table admin-table">
+    <table class="zen-table__table" aria-label="Products">
+      <thead><tr>
+        <th scope="col" class="zen-table__header" data-align="left"><span class="zen-table__head"><span class="zen-table__label zen-type-all-caps-s">Product</span></span></th>
+        <th scope="col" class="zen-table__header hide-sm" data-align="left"><span class="zen-table__head"><span class="zen-table__label zen-type-all-caps-s">Category</span></span></th>
+        <th scope="col" class="zen-table__header" data-align="right"><span class="zen-table__head"><span class="zen-table__label zen-type-all-caps-s">Price</span></span></th>
+        <th scope="col" class="zen-table__header" data-align="right"><span class="zen-table__head"><span class="zen-table__label zen-type-all-caps-s">In stock</span></span></th>
+        <th scope="col" class="zen-table__header hide-sm" data-align="left"><span class="zen-table__head"><span class="zen-table__label zen-type-all-caps-s">Shop</span></span></th>
+      </tr></thead>
+      <tbody>
+        {{range .rows}}
+        <tr class="zen-table__row" data-clickable="true">
+          <td class="zen-table__cell" data-align="left"><span class="product-cell"><span class="admin-thumb">{{if .thumb}}<img src="{{.thumb}}" alt="">{{end}}</span><span class="zen-table-text"><a class="zen-table-text__label zen-type-body-base-bold row-link" href="/admin/products/{{.id}}">{{.name}}</a><span class="zen-table-text__caption zen-type-caption-regular">{{.variantsLabel}}</span></span></span></td>
+          <td class="zen-table__cell hide-sm" data-align="left"><span class="zen-text zen-type-body-base-regular" data-tone="base">{{if .category}}{{.category}}{{else}}—{{end}}</span></td>
+          <td class="zen-table__cell amount" data-align="right">{{.price}}{{if .onSale}} <span class="zen-badge" data-size="small" data-tone="red" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">Sale</span></span>{{end}}</td>
+          <td class="zen-table__cell amount" data-align="right">{{.stock}}</td>
+          <td class="zen-table__cell hide-sm" data-align="left">{{if .active}}<span class="zen-badge" data-size="small" data-tone="green" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">Active</span></span>{{else}}<span class="zen-badge" data-size="small" data-tone="neutral" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">Hidden</span></span>{{end}}{{if .featured}} <span class="zen-badge" data-size="small" data-tone="purple" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">Featured</span></span>{{end}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{if or .prev .next}}<div class="pager"><span></span><span class="pager-links">
+    {{if .prev}}<a class="zen-button" data-size="sm" data-appearance="main" data-level="secondary" data-variant="secondary" href="{{.prev}}"><span class="zen-button__label zen-type-button-label-s">Previous</span></a>{{end}}
+    {{if .next}}<a class="zen-button" data-size="sm" data-appearance="main" data-level="secondary" data-variant="secondary" href="{{.next}}"><span class="zen-button__label zen-type-button-label-s">Next</span></a>{{end}}
+  </span></div>{{end}}
+  {{else}}
+  <section class="zen-empty-state"><div class="zen-empty-state__body"><div class="zen-empty-state__content">
+    <h3 class="zen-empty-state__title zen-type-heading-4">{{if .q}}No products match{{else}}No products yet{{end}}</h3>
+    <p class="zen-empty-state__caption zen-type-body-base-regular">{{if .q}}<a href="/admin/products">Show all products</a>{{else}}<a href="/admin/products/new">Add your first product</a>{{end}}</p>
+  </div></div></section>
+  {{end}}
+</div></div>
+
+<div id="categories">{{template "categories.html" .}}</div>

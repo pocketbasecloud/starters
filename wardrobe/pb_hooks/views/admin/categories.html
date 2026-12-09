@@ -1,0 +1,29 @@
+<section class="zen-card panel" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+  <div class="panel-head">
+    <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Categories</h2>
+    <span class="zen-text zen-type-body-small-regular" data-tone="light">The shop's menu, in this order</span>
+  </div>
+  {{if .notice}}{{template "saved" .notice}}{{end}}
+  <div id="categories-error" class="error-slot"></div>
+  <ul class="category-list">
+    {{range .categories}}
+    <li>
+      <form class="category-row" hx-patch="/admin/categories/{{.id}}" hx-target="#categories" hx-disabled-elt="find button">
+        <label class="field"><span class="zen-visually-hidden">Order</span><input class="sort-input" name="sort" type="number" step="1" value="{{.sort}}" aria-label="Order of {{.name}}"></label>
+        <label class="field"><span class="zen-visually-hidden">Name</span><input name="name" value="{{.name}}" maxlength="60" required aria-label="Name"></label>
+        <span class="muted category-meta">/?category={{.slug}} · {{.productsLabel}}</span>
+        <span class="row-actions">
+          <button type="submit" class="zen-button" data-size="sm" data-appearance="main" data-level="secondary" data-variant="secondary"><span class="zen-button__label zen-type-button-label-s">Save</span></button>
+          <button type="button" class="icon-button" aria-label="Delete {{.name}}" hx-delete="/admin/categories/{{.id}}" hx-target="#categories" hx-disabled-elt="this" hx-confirm="Delete the {{.name}} category? Its products stay, without a category.">{{template "icon-trash"}}</button>
+        </span>
+      </form>
+    </li>
+    {{end}}
+  </ul>
+  <form class="category-row category-add" hx-post="/admin/categories" hx-target="#categories" hx-disabled-elt="find button">
+    <label class="field"><span class="zen-visually-hidden">Order</span><input class="sort-input" name="sort" type="number" step="1" placeholder="#" aria-label="Order"></label>
+    <label class="field"><span class="zen-visually-hidden">New category</span><input name="name" maxlength="60" required placeholder="New category, such as Knitwear"></label>
+    <span></span>
+    <span class="row-actions"><button type="submit" class="zen-button" data-size="sm" data-appearance="main" data-level="primary" data-variant="primary"><span class="zen-button__icon" aria-hidden="true">{{template "icon-plus"}}</span><span class="zen-button__label zen-type-button-label-s">Add</span></button></span>
+  </form>
+</div></section>

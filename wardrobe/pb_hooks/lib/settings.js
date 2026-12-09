@@ -1,6 +1,6 @@
 const SYMBOLS = { usd: "$", eur: "€", gbp: "£", aud: "A$", cad: "C$", jpy: "¥", vnd: "₫" };
 const ZERO_DECIMAL = ["jpy", "krw", "vnd"];
-const DEFAULTS = { currency: "usd", tagline: "", shipping_note: "", shipping_fee: 0, free_shipping_over: 0, ship_countries: [], low_stock: 3 };
+const DEFAULTS = { currency: "usd", tagline: "", shipping_note: "", shipping_fee: 0, free_shipping_over: 0, ship_countries: [], low_stock: 3, cod: false };
 
 function current() {
   try {
@@ -13,6 +13,7 @@ function current() {
       free_shipping_over: record.getInt("free_shipping_over"),
       ship_countries: record.getString("ship_countries").split(",").filter((code) => /^[A-Z]{2}$/.test(code)),
       low_stock: record.getInt("low_stock"),
+      cod: record.getBool("cod"),
     };
   } catch {
     return DEFAULTS;
@@ -37,4 +38,26 @@ function money(amount, currency) {
   return `${symbol}${thousands(Math.floor(amount / 100))}.${String(amount % 100).padStart(2, "0")}`;
 }
 
-module.exports = { current, flatFee, shippingFor, money };
+// Turns what the owner typed ("58", "58.00", "1,250.50", or "150.000" for VND) into minor units.
+// Returns null when it isn't a price.
+function toMinor(text, currency) {
+  const code = (currency || DEFAULTS.currency).toLowerCase();
+  const value = String(text ?? "").replace(/[\s,$€£¥₫]/g, "");
+  if (value === "") return 0;
+  if (ZERO_DECIMAL.includes(code)) {
+    const whole = value.replace(/\./g, "");
+    return /^\d{1,12}$/.test(whole) ? Number(whole) : null;
+  }
+  const match = /^(\d{1,10})(?:\.(\d{0,2}))?$/.exec(value);
+  if (!match) return null;
+  return Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0"));
+}
+
+// The other way, for a form field: 5800 → "58.00".
+function toMajor(amount, currency) {
+  const code = (currency || DEFAULTS.currency).toLowerCase();
+  if (ZERO_DECIMAL.includes(code)) return String(amount);
+  return `${Math.floor(amount / 100)}.${String(amount % 100).padStart(2, "0")}`;
+}
+
+module.exports = { current, flatFee, shippingFor, money, toMinor, toMajor, ZERO_DECIMAL };

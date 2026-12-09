@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin · {{.site}}</title>
+  <link rel="stylesheet" href="/zen.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/admin.css">
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}],"historyEnabled":false}'>
+  <script src="/htmx.min.js"></script>
+  <script type="module" src="/admin.js"></script>
+</head>
+<body>
+  <div class="zen-provider site admin-site" data-paint="true" data-component-theme="brand-s1">
+    <template id="alert-icon">{{template "icon-alert"}}</template>
+
+    <section id="signin" class="auth" hidden>
+      <div class="zen-card auth-card" data-tone="shadow" data-spacing="large"><div class="zen-card__content">
+        <div class="auth-heading">
+          <span class="mark" aria-hidden="true"></span>
+          <h1 class="zen-text zen-heading zen-type-heading-2" data-tone="strongest">{{.site}} admin</h1>
+          <p class="zen-text zen-type-body-base-regular" data-tone="base">Sign in with your PocketBase superuser account, the one you use at <a class="zen-link" data-tone="hyperlink" data-underline="always" href="/_/">/_/</a>.</p>
+        </div>
+        <form id="signin-form" class="stack">
+          <label class="field"><span>Email</span><input name="email" type="email" autocomplete="username" required></label>
+          <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+          <div class="error-slot"></div>
+          <button type="submit" class="zen-button" data-size="lg" data-appearance="main" data-level="primary" data-variant="primary"><span class="zen-button__label zen-type-button-label-l">Sign in</span></button>
+        </form>
+        <form id="otp-form" class="stack" hidden>
+          <p class="zen-text zen-type-body-base-regular" data-tone="base">We emailed a one-time code to <strong id="otp-email"></strong>. Enter it to finish signing in.</p>
+          <label class="field"><span>One-time code</span><input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+          <div class="error-slot"></div>
+          <button type="submit" class="zen-button" data-size="lg" data-appearance="main" data-level="primary" data-variant="primary"><span class="zen-button__label zen-type-button-label-l">Continue</span></button>
+          <button type="button" id="otp-back" class="link-button">Use another account</button>
+        </form>
+      </div></div>
+    </section>
+
+    <div id="admin" class="admin" hidden>
+      <aside class="admin-side">
+        <a class="brand admin-brand" href="/admin"><span class="mark" aria-hidden="true"></span><span class="brand-name">{{.site}}</span></a>
+        <nav class="admin-nav" aria-label="Admin">
+          <a href="/admin" data-match="exact">{{template "icon-lightning"}}<span>Overview</span></a>
+          <a href="/admin/orders">{{template "icon-bag"}}<span>Orders</span></a>
+          <a href="/admin/products">{{template "icon-stars"}}<span>Products</span></a>
+          <a href="/admin/settings">{{template "icon-sliders"}}<span>Settings</span></a>
+        </nav>
+        <div class="admin-side-foot">
+          <a class="admin-out" href="/" target="_blank" rel="noopener">{{template "icon-external"}}<span>View shop</span></a>
+          <a class="admin-out" href="/_/" target="_blank" rel="noopener">{{template "icon-external"}}<span>PocketBase</span></a>
+          <span id="who" class="admin-who"></span>
+          <button id="signout" type="button" class="zen-button" data-size="sm" data-appearance="main" data-level="secondary" data-variant="secondary"><span class="zen-button__icon" aria-hidden="true">{{template "icon-log-out"}}</span><span class="zen-button__label zen-type-button-label-s">Sign out</span></button>
+        </div>
+      </aside>
+      <main class="admin-main">
+        <div id="admin-error" class="error-slot"></div>
+        <div id="admin-view" aria-live="polite"><p class="admin-loading">Loading…</p></div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

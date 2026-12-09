@@ -1,0 +1,71 @@
+{{define "content"}}
+<div class="wrap checkout-page" id="checkout">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/cart">Cart</a><span aria-hidden="true">/</span><span aria-current="page">Checkout</span></nav>
+  <div class="checkout-head">
+    <h1 class="page-title">Checkout</h1>
+  </div>
+  <div class="checkout-grid">
+    <form id="checkout-form" class="order-card checkout-form" hx-post="/checkout" hx-disabled-elt="find button[type=submit]">
+      {{template "honeypot.html"}}
+      <h2>Payment</h2>
+      {{if .stripe}}
+      <div class="pay-options" role="radiogroup" aria-label="Payment">
+        <label class="pay-option">
+          <input type="radio" name="payment" value="stripe" checked>
+          <span class="pay-option-text"><strong>Card</strong><span class="muted">Visa, Mastercard, Amex, Apple Pay or Google Pay. You enter your card and address on Stripe's secure page.</span></span>
+          {{template "icon-lock"}}
+        </label>
+        <label class="pay-option">
+          <input type="radio" name="payment" value="cod">
+          <span class="pay-option-text"><strong>Cash on delivery</strong><span class="muted">Pay the courier in cash when your order arrives.</span></span>
+          {{template "icon-truck"}}
+        </label>
+      </div>
+      {{else}}
+      <input type="hidden" name="payment" value="cod">
+      <p class="pay-only">{{template "icon-truck"}}<span><strong>Cash on delivery.</strong> Pay the courier {{.basket.total}} in cash when your order arrives.</span></p>
+      {{end}}
+      {{/* For cash on delivery only. Disabled (and hidden) while Card is chosen, so its required fields don't block the card checkout. */}}
+      <fieldset class="cod-details" {{if .stripe}}disabled{{end}}>
+        <h2>Contact</h2>
+        <label class="checkout-field"><span>Full name</span><input name="name" required maxlength="200" autocomplete="name"></label>
+        <div class="checkout-row">
+          <label class="checkout-field"><span>Phone</span><input type="tel" name="phone" required maxlength="40" autocomplete="tel" inputmode="tel"></label>
+          <label class="checkout-field"><span>Email</span><input type="email" name="email" required maxlength="254" autocomplete="email"></label>
+        </div>
+        <h2>Delivery address</h2>
+        <label class="checkout-field"><span>Street and number</span><input name="line1" required maxlength="200" autocomplete="address-line1"></label>
+        <div class="checkout-row">
+          <label class="checkout-field"><span>City</span><input name="city" required maxlength="100" autocomplete="address-level2"></label>
+          <label class="checkout-field"><span>Postal code</span><input name="postal_code" maxlength="20" autocomplete="postal-code"></label>
+        </div>
+        {{if .shipping}}
+        <label class="checkout-field"><span>Country</span>
+          <select name="country" autocomplete="country">{{range .countries}}<option value="{{.code}}" {{if .selected}}selected{{end}}>{{.name}}</option>{{end}}</select>
+        </label>
+        {{end}}
+        <p class="muted small">We send your order confirmation to this email, and the courier calls this number if they can't find you.</p>
+      </fieldset>
+      <button type="submit" class="btn btn-dark btn-block" data-card-label="Continue to payment · {{.basket.total}}" data-cod-label="Place order · {{.basket.total}}" {{if .basket.blocked}}disabled{{end}}>
+        <span class="checkout-label">{{if .stripe}}Continue to payment{{else}}Place order{{end}} · {{.basket.total}}</span>
+      </button>
+      {{/* Below the button, so a message never pushes it under a second click. */}}
+      <div id="checkout-error" class="error-slot"></div>
+      <a class="link-button checkout-back" href="/cart">{{template "icon-arrow-left"}} Back to cart</a>
+    </form>
+    <aside class="order-card">
+      <h2>Order summary</h2>
+      <ul class="order-items">
+        {{range .basket.lines}}<li>
+          <span class="order-thumb">{{if .thumb}}<img src="{{.thumb}}" alt="">{{end}}<span class="order-qty">{{.quantity}}</span></span>
+          <span class="order-item-name">{{.name}}<span class="muted">{{.color}} / {{.size}}</span>{{if .short}}<span class="stock-warning">{{if .stock}}Only {{.stock}} left{{else}}Sold out{{end}}. <a href="/cart">Update your cart</a></span>{{end}}</span>
+          <span>{{.lineTotal}}</span>
+        </li>{{end}}
+      </ul>
+      <div class="summary-line"><span>Subtotal</span><span>{{.basket.subtotal}}</span></div>
+      <div class="summary-line"><span>Shipping</span><span>{{.basket.shipping}}</span></div>
+      <div class="summary-line summary-total"><span>Total</span><strong>{{.basket.total}}</strong></div>
+    </aside>
+  </div>
+</div>
+{{end}}

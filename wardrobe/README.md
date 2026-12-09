@@ -1,24 +1,29 @@
 # Wardrobe starter
 
 A clothing shop for a small brand: sizes and colours per product, a gallery
-that follows the colour you pick, a slide-out cart, Stripe Checkout, receipt
-emails, and staff pages for orders and stock. Card details never touch your
-server.
+that follows the colour you pick, a slide-out cart, Stripe Checkout and cash
+on delivery, receipt emails, an admin for the owner at `/admin`, and staff
+pages for orders and stock. Card details never touch your server.
 
 ## Change these first
 
-1. **Name and look**: set *Application name* in PocketBase settings, and the
-   currency, tagline, shipping fee, free-shipping threshold and ship-to
-   countries in the `settings` collection. Leave the countries empty only if
-   you don't ship: Stripe then asks for no address and no shipping is charged.
-2. **Products**: replace the samples in `products`. Price is in cents
-   (`2800` is 28.00); set `compare_at_price` to show a sale badge; tick
-   **featured** for the bestseller badge and **active** to show it.
-3. **Sizes, colours and stock**: each row in `variants` is one colour and
-   size of a product, with its own stock. Photos for a colour go in
-   `color_photos`, so the gallery switches when a buyer picks that colour.
-4. **Checkout**: add the two Stripe keys below. Until then the shop runs in
-   demo mode, so you can try a purchase straight away.
+Sign in at `/admin` with your PocketBase superuser email and password. Steps
+1 to 3 are all done there.
+
+1. **Name and look**: in *Settings*, set the shop name, currency, tagline,
+   shipping fee, free-shipping threshold and ship-to countries. Leave the
+   countries empty only if you don't ship: Stripe then asks for no address and
+   no shipping is charged.
+2. **Products**: replace the samples under *Products*. Type prices as you'd
+   say them (`28.00`); fill *Original price, for a sale* to show a sale
+   badge; tick **Featured** to list it first with a bestseller badge, and
+   **Show in the shop** to put it on sale.
+3. **Sizes, colours and stock**: on a product, add each colour with its sizes
+   and stock, then its photos, so the gallery switches when a buyer picks that
+   colour.
+4. **Checkout**: add the two Stripe keys below, turn on
+   [cash on delivery](#cash-on-delivery), or both. Until one of them is on the
+   shop runs in demo mode, so you can try a purchase straight away.
 5. **Sample photos**: the bundled photos are from Unsplash (see
    `pb_public/samples/CREDITS.md`). Replace them with your own before launch,
    then delete `pb_hooks/samples.pb.js`, `pb_hooks/lib/samples.js` and
@@ -35,10 +40,10 @@ Set these environment variables on the PocketBase instance, then redeploy:
 
 ### Demo mode
 
-Until `STRIPE_SECRET_KEY` is set, the shop runs in **demo mode**, so a purchase
-works right after you deploy. Every page says *Demo store*, and checkout goes
-to the shop's own page at `/demo/pay/{order}` instead of Stripe. It asks for no
-card and takes no money:
+Until `STRIPE_SECRET_KEY` is set or cash on delivery is turned on, the shop
+runs in **demo mode**, so a purchase works right after you deploy. Every page
+says *Demo store*, and checkout goes to the shop's own page at
+`/demo/pay/{order}` instead of Stripe. It asks for no card and takes no money:
 
 - **Pay** marks the order paid and shows the thanks page.
 - **Try a declined card** shows a decline and keeps the order open.
@@ -47,8 +52,8 @@ card and takes no money:
   reconcile cron puts its stock back.
 
 Demo orders are flagged `demo` and carry a **Demo** label on `/staff`. They
-send no email and create no `customers` record. Setting the Stripe key ends
-demo mode. Before you launch, delete the demo orders in the admin. A paid demo
+send no email and create no `customers` record. Setting the Stripe key or
+turning on cash on delivery ends demo mode. Before you launch, delete the demo orders in the admin. A paid demo
 order keeps the stock it took, so set the stock again too.
 
 To keep a shop with no key browse-only instead, set `DEMO_CHECKOUT=off`.
@@ -71,12 +76,46 @@ Receipts go out through PocketBase's mail settings (*Settings → Mail*). Set
 Use test keys and the card `4242 4242 4242 4242` first. To go live, switch to
 live keys and add a live webhook with the same four events.
 
+### Cash on delivery
+
+Turn it on in `/admin` → *Settings* → *Payments*. It needs no keys and adds no
+fee. The cart then goes to the shop's own checkout page, where the buyer picks
+*Card* or *Cash on delivery* (only cash when no Stripe key is set). For cash,
+they give their name, phone, email and address. The order is **confirmed** at
+once: its stock is held, the buyer gets a confirmation email that says how
+much cash to have ready, and staff see it on `/staff` with a *Cash on
+delivery* label and the phone number for the courier.
+
+When the courier hands you the cash, open the order in `/admin` and press
+**Mark cash collected**. On *Orders*, the payment filter *Cash to collect*
+lists the orders still waiting for it. Cancelling a cash order puts its stock back; if the cash was
+already collected, the order's history reminds you to give it back.
+
+## Admin
+
+`/admin` is for the owner: only PocketBase superusers can sign in, and it
+asks for the one-time code too if you turned that on. It has:
+
+- **Overview**: sales over the last 30 days, orders over the last 7, orders
+  to ship, cash still to collect, recent orders and sizes running low.
+- **Orders**: every order, filtered by state or payment and searchable by
+  number, name or email. An order shows what was bought, the customer, the
+  payment (with a link to it in Stripe) and its history. Change its status or
+  mark its cash collected there.
+- **Products**: add and edit products, categories, colours, sizes, stock and
+  photos. A new product stays hidden until you tick *Show in the shop*.
+- **Settings**: payments, shop name, shipping and currency.
+
+Every change is written to `audit_log` with who made it. The PocketBase
+dashboard (`/_/`) still works for anything the admin doesn't cover.
+
 ## Your team
 
-Add staff in the admin under `staff`; there is no public sign-up. Staff sign
-in at `/staff` to see paid orders and mark them fulfilled or cancelled, and to
-restock sizes and colours that are running low (at or below `low_stock` in
-`settings`). Every change is written to `audit_log` with who made it.
+Add staff in the PocketBase dashboard under `staff`; there is no public
+sign-up. Staff sign in at `/staff` to see orders to ship (paid by card or cash
+on delivery), mark them fulfilled or cancelled, and restock sizes and colours
+that are running low (at or below *Low stock* in *Settings*). Staff can't open
+`/admin`. Every change is written to `audit_log` with who made it.
 
 ## Run a public demo
 
@@ -88,6 +127,8 @@ sends no email. Then:
   everyone after them. A paid demo order keeps its stock, as a real one would.
 - Don't give visitors a staff login: `/staff` shows every buyer's email and
   shipping address.
+- Leave cash on delivery off. Turning it on ends demo mode, and every order
+  becomes a real cash order with a confirmation email.
 
 To show Stripe's own checkout page instead, use Stripe test keys only
 (`sk_test_…`, and a webhook made in test mode). Checkout then says *Test mode*.
@@ -107,12 +148,15 @@ Buyers pay with `4242 4242 4242 4242`, any future date and any CVC, and
 | File | What it does |
 | --- | --- |
 | `pb_hooks/store.pb.js` | Shop pages: `/`, `/shop/catalog`, `/products/{slug}`, `/policies/{slug}`, `/thanks`, and `/newsletter` |
-| `pb_hooks/checkout.pb.js` | Cart and cart drawer, `/checkout`, `/stripe/webhook`, the demo checkout `/demo/pay/{order}` and the reconcile cron |
+| `pb_hooks/checkout.pb.js` | Cart and cart drawer, the checkout page and `/checkout`, `/stripe/webhook`, the demo checkout `/demo/pay/{order}` and the reconcile cron |
 | `pb_hooks/staff.pb.js` | `/staff` orders and stock; its data routes need a staff token |
+| `pb_hooks/admin.pb.js` | `/admin`: the sign-in page, then views and changes that need a superuser token |
+| `pb_hooks/admin-views.js` | Reads data for the admin views and picks a template from `views/admin/` |
 | `pb_hooks/catalog.pb.js` | Checks variants and products before they are saved |
-| `pb_hooks/lib/` | Cart cookie, Stripe calls and signature check, demo mode, orders, settings, sizes, mail, audit log |
-| `pb_hooks/views/` | Templates: `pages/`, `partials/`, `emails/` and the layout |
-| `pb_public/style.css` | Layout and look |
+| `pb_hooks/lib/` | Cart cookie, Stripe calls and signature check, demo mode, buyer details, orders, admin changes, settings, sizes, mail, audit log |
+| `pb_hooks/views/` | Templates: `pages/`, `partials/`, `emails/`, `admin/` and the layout |
+| `pb_public/style.css` | Layout and look of the shop and `/staff` |
+| `pb_public/admin.js`, `admin.css` | Sign-in, page changes and look of `/admin` |
 
 The shipping, returns, size guide and privacy pages are written from your
 `settings`; edit their wording in `pb_hooks/views.js`.
