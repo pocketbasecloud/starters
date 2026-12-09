@@ -3,7 +3,6 @@
     <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Categories</h2>
     <span class="zen-text zen-type-body-small-regular" data-tone="light">The shop's menu, in this order</span>
   </div>
-  {{if .notice}}{{template "saved" .notice}}{{end}}
   <div id="categories-error" class="error-slot"></div>
   <ul class="category-list">
     {{range .categories}}
@@ -14,7 +13,7 @@
         <span class="muted category-meta">/?category={{.slug}} · {{.productsLabel}}</span>
         <span class="row-actions">
           <button type="submit" class="zen-button" data-size="sm" data-appearance="main" data-level="secondary" data-variant="secondary"><span class="zen-button__label zen-type-button-label-s">Save</span></button>
-          <button type="button" class="icon-button" aria-label="Delete {{.name}}" hx-delete="/admin/categories/{{.id}}" hx-target="#categories" hx-disabled-elt="this" hx-confirm="Delete the {{.name}} category? Its products stay, without a category.">{{template "icon-trash"}}</button>
+          <button type="button" class="icon-button" aria-label="Delete {{.name}}" hx-delete="/admin/categories/{{.id}}" hx-target="#categories" hx-disabled-elt="this" data-confirm-title="Delete the {{.name}} category?" data-confirm-yes="Delete category" data-confirm-no="Keep it" hx-confirm="Its products stay in the shop, without a category.">{{template "icon-trash"}}</button>
         </span>
       </form>
     </li>

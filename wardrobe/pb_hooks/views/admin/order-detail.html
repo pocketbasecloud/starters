@@ -10,7 +10,6 @@
   </div>
 </header>
 {{end}}
-{{if .notice}}{{template "saved" .notice}}{{end}}
 <div id="order-error" class="error-slot"></div>
 {{with .order}}
 <div class="admin-columns">
@@ -39,7 +38,8 @@
       {{else if .canChange}}
       <label class="field"><span>Order status</span>
         <select name="status" hx-patch="/admin/orders/{{.id}}" hx-trigger="change" hx-target="#order-panel" hx-disabled-elt="this"
-          hx-confirm="{{if .cod}}Cancel this order? Any stock that hasn't shipped goes back on the shelf.{{if .collected}} Give the buyer their cash back yourself.{{end}}{{else if .demo}}Cancel this demo order? Its stock goes back on the shelf.{{else}}Cancel this order? Stock that hasn't shipped goes back on the shelf. Refund the buyer in Stripe yourself.{{end}}">
+          data-confirm-title="Cancel order #{{.number}}?" data-confirm-yes="Cancel order" data-confirm-no="Keep order"
+          hx-confirm="{{if .cod}}Any stock that hasn't shipped goes back on the shelf.{{if .collected}} Give the buyer their cash back yourself.{{end}}{{else if .demo}}Its stock goes back on the shelf. A demo order took no money.{{else}}Stock that hasn't shipped goes back on the shelf. Refund the buyer in Stripe yourself.{{end}} Cancelling can't be undone.">
           {{range .statuses}}<option value="{{.value}}" {{if .selected}}selected{{end}}>{{.label}}</option>{{end}}
         </select>
       </label>

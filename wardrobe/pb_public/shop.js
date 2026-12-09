@@ -1,4 +1,4 @@
-import { inlineError, OFFLINE, requestFailure } from "/messages.js";
+import { fieldError, inlineError, OFFLINE, requestFailure } from "/messages.js";
 
 const ERROR_SLOTS = [
   ["#checkout", "#checkout-error"],
@@ -10,7 +10,7 @@ const ERROR_SLOTS = [
 
 function slotFor(element) {
   const match = ERROR_SLOTS.find(([region]) => element.closest(region));
-  return match ? document.querySelector(match[1]) : null;
+  return match ? document.querySelector(match[1]) : element.closest?.("form")?.querySelector(".error-slot") || null;
 }
 
 function show(element, message) {
@@ -23,6 +23,47 @@ function fail(element, message) {
 }
 
 document.body.addEventListener("htmx:beforeRequest", (event) => show(event.detail.elt, ""));
+
+// Forms marked data-check (the checkouts) are checked here before they are sent, so every
+// missing field gets its message under it at once, in the shop's words (data-error).
+document.body.addEventListener("htmx:confirm", (event) => {
+  const form = event.detail.elt;
+  if (!form.matches?.("form[data-check]") || event.detail.triggeringEvent?.submitter?.formNoValidate) return;
+  const invalid = [...form.elements].filter((field) => field.willValidate && !field.checkValidity());
+  if (invalid.length === 0) return;
+  event.preventDefault();
+  // Last to first, so focus ends on the first one.
+  for (const field of invalid.reverse()) fieldError(form, field.name, field.dataset.error || field.validationMessage);
+  show(form, invalid.length > 1 ? `Check the ${invalid.length} fields marked above.` : "");
+});
+
+// The server found a problem with one field: show it under that field.
+document.body.addEventListener("field-error", (event) => {
+  const { field, message } = event.detail;
+  const form = event.target.closest?.("form") || document;
+  if (fieldError(form, field, message)) show(event.target, "");
+});
+
+// A submit button with data-busy says what is happening while its form is sent, and keeps
+// saying it while the page moves on to the next one.
+const busy = new WeakMap();
+document.body.addEventListener("htmx:beforeRequest", (event) => {
+  const submitter = event.detail.requestConfig?.triggeringEvent?.submitter;
+  const button = submitter?.dataset.busy ? submitter : event.detail.elt.querySelector?.("button[type=submit][data-busy]");
+  if (!button?.dataset.busy) return;
+  const label = button.querySelector(".checkout-label") || button;
+  busy.set(event.detail.elt, { button, label, idle: label.textContent });
+  label.textContent = button.dataset.busy;
+  button.setAttribute("aria-busy", "true");
+});
+document.body.addEventListener("htmx:afterRequest", (event) => {
+  const state = busy.get(event.detail.elt);
+  if (!state) return;
+  busy.delete(event.detail.elt);
+  if (event.detail.successful && event.detail.xhr.getResponseHeader("HX-Redirect")) return;
+  state.label.textContent = state.idle;
+  state.button.removeAttribute("aria-busy");
+});
 document.body.addEventListener("htmx:responseError", (event) => fail(event.detail.elt, requestFailure(event.detail.xhr)));
 document.body.addEventListener("htmx:sendError", (event) => fail(event.detail.elt, OFFLINE));
 
@@ -140,9 +181,26 @@ if (checkoutForm) {
     const cod = checkoutForm.elements.payment.value === "cod";
     details.disabled = !cod;
     button.querySelector(".checkout-label").textContent = cod ? button.dataset.codLabel : button.dataset.cardLabel;
+    button.dataset.busy = cod ? "Placing order…" : "Opening secure payment…";
   };
   checkoutForm.addEventListener("change", (event) => {
     if (event.target.name === "payment") sync();
   });
   sync();
+}
+
+// Checkout order summary: always open beside the form; on a phone it starts folded above the
+// form, showing only the total, so the form is on screen first.
+const fold = document.querySelector(".summary-fold");
+if (fold) {
+  const wide = matchMedia("(min-width: 900px)");
+  const place = () => {
+    fold.open = wide.matches;
+    fold.querySelector("summary").tabIndex = wide.matches ? -1 : 0;
+  };
+  fold.querySelector("summary").addEventListener("click", (event) => {
+    if (wide.matches) event.preventDefault();
+  });
+  wide.addEventListener("change", place);
+  place();
 }

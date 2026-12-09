@@ -1,7 +1,6 @@
-<form class="zen-card panel admin-form" data-tone="shadow" data-spacing="medium"
+<form class="zen-card panel admin-form" data-guard data-tone="shadow" data-spacing="medium"
   {{if .isNew}}hx-post="/admin/products"{{else}}hx-patch="/admin/products/{{.product.id}}"{{end}} hx-target="#product-form" hx-disabled-elt="find button[type=submit]"><div class="zen-card__content">
   <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Details</h2>
-  {{if .notice}}{{template "saved" .notice}}{{end}}
   <label class="field"><span>Name</span><input name="name" value="{{.product.name}}" maxlength="120" required></label>
   <label class="field"><span>Web address</span>
     <span class="input-prefix"><span>/products/</span><input name="slug" value="{{.product.slug}}" maxlength="120" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="made from the name"></span>
@@ -15,9 +14,11 @@
   </div>
   <p class="hint">Every size and colour sells at this price. An original price above it shows the product as on sale.</p>
   <label class="field"><span>Short summary</span><input name="summary" value="{{.product.summary}}" maxlength="200" placeholder="One line for product cards"></label>
-  <label class="field"><span>Description</span><textarea name="description" rows="6">{{.product.description}}</textarea></label>
-  <label class="field"><span>Fit, fabric and care</span><textarea name="details" rows="4">{{.product.details}}</textarea></label>
-  <p class="hint">Description and care take simple HTML: <code>&lt;p&gt;</code>, <code>&lt;ul&gt;&lt;li&gt;</code>, <code>&lt;strong&gt;</code>.</p>
+  <label class="field"><span>Description</span><textarea name="description" rows="6" aria-describedby="prose-hint">{{.product.description.text}}</textarea>
+    {{if .product.description.html}}<input type="hidden" name="description_format" value="html"><span class="hint">Kept as HTML: it has links or formatting the plain text can't hold.</span>{{end}}</label>
+  <label class="field"><span>Fit, fabric and care</span><textarea name="details" rows="4" aria-describedby="prose-hint">{{.product.details.text}}</textarea>
+    {{if .product.details.html}}<input type="hidden" name="details_format" value="html"><span class="hint">Kept as HTML: it has links or formatting the plain text can't hold.</span>{{end}}</label>
+  <p class="hint" id="prose-hint">Leave a blank line between paragraphs. Start a line with “- ” for a bullet point, and put **two stars** around words to make them bold.</p>
   <div class="checks">
     <label class="check"><input type="checkbox" name="active" {{if .product.active}}checked{{end}}><span><strong>Show in the shop</strong><span class="muted">Buyers can find and buy it.</span></span></label>
     <label class="check"><input type="checkbox" name="featured" {{if .product.featured}}checked{{end}}><span><strong>Featured</strong><span class="muted">Listed first on the home page.</span></span></label>
@@ -26,6 +27,6 @@
   <div class="form-actions">
     <button type="submit" class="zen-button" data-size="md" data-appearance="main" data-level="primary" data-variant="primary"><span class="zen-button__label zen-type-button-label-m">{{if .isNew}}Create product{{else}}Save{{end}}</span></button>
     {{if not .isNew}}<button type="button" class="zen-button" data-size="md" data-appearance="main" data-level="danger-subtle" data-variant="danger-subtle"
-      hx-delete="/admin/products/{{.product.id}}" hx-disabled-elt="this" hx-confirm="Delete {{.product.name}} with its sizes and photos? Past orders keep their details. To take it out of the shop for now, untick Show in the shop instead."><span class="zen-button__label zen-type-button-label-m">Delete product</span></button>{{end}}
+      hx-delete="/admin/products/{{.product.id}}" hx-disabled-elt="this" data-confirm-title="Delete {{.product.name}}?" data-confirm-yes="Delete product" data-confirm-no="Keep it" hx-confirm="Its sizes, stock and photos go too. Past orders keep their details. To take it out of the shop for now, untick Show in the shop instead."><span class="zen-button__label zen-type-button-label-m">Delete product</span></button>{{end}}
   </div>
 </div></form>

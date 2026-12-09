@@ -20,14 +20,17 @@ function read(body, countries, options) {
     postal_code: clean(body.postal_code, 20),
     country: clean(body.country, 2).toUpperCase(),
   };
-  if (!buyer.name) return { problem: "Enter your full name." };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyer.email)) return { problem: "Enter an email address, such as alex@example.com." };
-  if (want.phone && !/^\+?[0-9 ().-]{6,40}$/.test(buyer.phone)) return { problem: "Enter a phone number the courier can call, such as +1 555 010 0199." };
-  if (want.phone && buyer.phone.replace(/\D/g, "").length < 6) return { problem: "Enter a phone number the courier can call, such as +1 555 010 0199." };
+  // `field` names the input a problem is about, so the page can show it there.
+  if (!buyer.name) return { problem: "Enter your full name.", field: "name" };
+  const phoneProblem = "Enter a phone number the courier can call, such as +1 555 010 0199.";
+  if (want.phone && !/^\+?[0-9 ().-]{6,40}$/.test(buyer.phone)) return { problem: phoneProblem, field: "phone" };
+  if (want.phone && buyer.phone.replace(/\D/g, "").length < 6) return { problem: phoneProblem, field: "phone" };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyer.email)) return { problem: "Enter an email address, such as alex@example.com.", field: "email" };
   if (want.address || countries.length > 0) {
-    if (!buyer.line1 || !buyer.city) return { problem: "Enter a street and city to deliver to." };
+    if (!buyer.line1) return { problem: "Enter the street and number to deliver to.", field: "line1" };
+    if (!buyer.city) return { problem: "Enter the city to deliver to.", field: "city" };
   }
-  if (countries.length > 0 && !countries.includes(buyer.country)) return { problem: "Choose a country we ship to." };
+  if (countries.length > 0 && !countries.includes(buyer.country)) return { problem: "Choose a country we ship to.", field: "country" };
   if (countries.length === 0) buyer.country = "";
   return { buyer };
 }

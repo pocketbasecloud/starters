@@ -37,7 +37,8 @@ routerAdd("PATCH", "/admin/orders/{id}", (e) => {
   } catch (error) {
     return require(`${__hooks}/lib/admin.js`).refuse(e, "#order-error", error);
   }
-  return e.html(200, adminViews.orderPanel(id, "Status saved."));
+  require(`${__hooks}/lib/admin.js`).done(e, "Status saved.");
+  return e.html(200, adminViews.orderPanel(id));
 }, $apis.requireSuperuserAuth());
 
 routerAdd("POST", "/admin/orders/{id}/collected", (e) => {
@@ -50,7 +51,8 @@ routerAdd("POST", "/admin/orders/{id}/collected", (e) => {
   } catch (error) {
     return require(`${__hooks}/lib/admin.js`).refuse(e, "#order-error", error);
   }
-  return e.html(200, adminViews.orderPanel(id, collected ? "Cash marked as collected." : "Cash marked as not collected."));
+  require(`${__hooks}/lib/admin.js`).done(e, collected ? "Cash marked as collected." : "Cash marked as not collected.");
+  return e.html(200, adminViews.orderPanel(id));
 }, $apis.requireSuperuserAuth());
 
 routerAdd("GET", "/admin/view/products", (e) => {
@@ -77,7 +79,7 @@ routerAdd("POST", "/admin/products", (e) => {
     return require(`${__hooks}/lib/admin.js`).refuse(e, "#product-error", error);
   }
   // Open the new product's page, where its sizes and photos are added.
-  e.response.header().set("HX-Trigger", JSON.stringify({ "admin-go": `/admin/products/${product.id}` }));
+  admin.done(e, "Product created. Add its colours, sizes and photos next.", { "admin-go": `/admin/products/${product.id}` });
   return e.html(200, "");
 }, $apis.requireSuperuserAuth());
 
@@ -93,12 +95,14 @@ routerAdd("PATCH", "/admin/products/{id}", (e) => {
   // The heading and the "can't buy it" warning depend on these fields: send the whole page back.
   e.response.header().set("HX-Retarget", "#admin-view");
   e.response.header().set("HX-Reswap", "innerHTML");
-  return e.html(200, adminViews.productDetail(product.id, "Saved."));
+  admin.done(e, "Product saved.");
+  return e.html(200, adminViews.productDetail(product.id));
 }, $apis.requireSuperuserAuth());
 
 routerAdd("DELETE", "/admin/products/{id}", (e) => {
-  require(`${__hooks}/lib/admin.js`).deleteProduct(e.request.pathValue("id"), e.auth.getString("email"));
-  e.response.header().set("HX-Trigger", JSON.stringify({ "admin-go": "/admin/products" }));
+  const admin = require(`${__hooks}/lib/admin.js`);
+  admin.deleteProduct(e.request.pathValue("id"), e.auth.getString("email"));
+  admin.done(e, "Product deleted.", { "admin-go": "/admin/products" });
   return e.html(200, "");
 }, $apis.requireSuperuserAuth());
 
@@ -114,8 +118,8 @@ routerAdd("POST", "/admin/products/{id}/variants", (e) => {
   }
   const added = result.added.length ? `Added ${result.added.join(", ")}.` : "";
   const skipped = result.skipped.length ? ` Already there: ${result.skipped.join(", ")}.` : "";
-  e.response.header().set("HX-Trigger", JSON.stringify({ "admin-photos": id }));
-  return e.html(200, adminViews.variantsPartial(adminViews.productRecord(id), `${added}${skipped}`.trim()));
+  admin.done(e, `${added}${skipped}`.trim(), { "admin-photos": id });
+  return e.html(200, adminViews.variantsPartial(adminViews.productRecord(id)));
 }, $apis.requireSuperuserAuth());
 
 routerAdd("PATCH", "/admin/variants/{id}", (e) => {
@@ -127,6 +131,7 @@ routerAdd("PATCH", "/admin/variants/{id}", (e) => {
   } catch (error) {
     return require(`${__hooks}/lib/admin.js`).refuse(e, "#variants-error", error);
   }
+  admin.done(e, `${variant.getString("color")} / ${variant.getString("size")} saved.`);
   return e.html(200, adminViews.variantRow(variant));
 }, $apis.requireSuperuserAuth());
 
@@ -134,8 +139,8 @@ routerAdd("DELETE", "/admin/variants/{id}", (e) => {
   const admin = require(`${__hooks}/lib/admin.js`);
   const adminViews = require(`${__hooks}/admin-views.js`);
   const productId = admin.deleteVariant(e.request.pathValue("id"), e.auth.getString("email"));
-  e.response.header().set("HX-Trigger", JSON.stringify({ "admin-photos": productId }));
-  return e.html(200, adminViews.variantsPartial(adminViews.productRecord(productId), "Deleted."));
+  admin.done(e, "Size deleted.", { "admin-photos": productId });
+  return e.html(200, adminViews.variantsPartial(adminViews.productRecord(productId)));
 }, $apis.requireSuperuserAuth());
 
 // The photos panel, re-read after colours change.
@@ -143,7 +148,7 @@ routerAdd("GET", "/admin/view/products/{id}/photos", (e) => {
   const adminViews = require(`${__hooks}/admin-views.js`);
   const product = adminViews.productRecord(e.request.pathValue("id"));
   if (!product) throw new NotFoundError("Product not found");
-  return e.html(200, adminViews.photosPartial(product, ""));
+  return e.html(200, adminViews.photosPartial(product));
 }, $apis.requireSuperuserAuth());
 
 routerAdd("POST", "/admin/products/{id}/photos", (e) => {
@@ -155,7 +160,8 @@ routerAdd("POST", "/admin/products/{id}/photos", (e) => {
   } catch (error) {
     return require(`${__hooks}/lib/admin.js`).refuse(e, "#photos-error", error);
   }
-  return e.html(200, adminViews.photosPartial(adminViews.productRecord(id), "Photos added."));
+  admin.done(e, "Photos added.");
+  return e.html(200, adminViews.photosPartial(adminViews.productRecord(id)));
 }, $apis.requireSuperuserAuth());
 
 for (const change of ["remove", "cover"]) {
@@ -170,7 +176,8 @@ for (const change of ["remove", "cover"]) {
     } catch (error) {
       return require(`${__hooks}/lib/admin.js`).refuse(e, "#photos-error", error);
     }
-    return e.html(200, adminViews.photosPartial(adminViews.productRecord(id), kind === "remove" ? "Photo removed." : "First photo changed."));
+    admin.done(e, kind === "remove" ? "Photo removed." : "First photo changed.");
+    return e.html(200, adminViews.photosPartial(adminViews.productRecord(id)));
   }, $apis.requireSuperuserAuth());
 }
 
@@ -182,7 +189,8 @@ routerAdd("POST", "/admin/categories", (e) => {
   } catch (error) {
     return require(`${__hooks}/lib/admin.js`).refuse(e, "#categories-error", error);
   }
-  return e.html(200, adminViews.categoriesPartial("Category added."));
+  admin.done(e, "Category added.");
+  return e.html(200, adminViews.categoriesPartial());
 }, $apis.requireSuperuserAuth());
 
 routerAdd("PATCH", "/admin/categories/{id}", (e) => {
@@ -193,14 +201,16 @@ routerAdd("PATCH", "/admin/categories/{id}", (e) => {
   } catch (error) {
     return require(`${__hooks}/lib/admin.js`).refuse(e, "#categories-error", error);
   }
-  return e.html(200, adminViews.categoriesPartial("Saved."));
+  admin.done(e, "Category saved.");
+  return e.html(200, adminViews.categoriesPartial());
 }, $apis.requireSuperuserAuth());
 
 routerAdd("DELETE", "/admin/categories/{id}", (e) => {
   const admin = require(`${__hooks}/lib/admin.js`);
   const adminViews = require(`${__hooks}/admin-views.js`);
   admin.deleteCategory(e.request.pathValue("id"), e.auth.getString("email"));
-  return e.html(200, adminViews.categoriesPartial("Category deleted."));
+  admin.done(e, "Category deleted.");
+  return e.html(200, adminViews.categoriesPartial());
 }, $apis.requireSuperuserAuth());
 
 routerAdd("GET", "/admin/view/settings", (e) => {
@@ -215,5 +225,6 @@ routerAdd("PATCH", "/admin/settings", (e) => {
   } catch (error) {
     return require(`${__hooks}/lib/admin.js`).refuse(e, "#settings-error", error);
   }
-  return e.html(200, adminViews.settingsPartial("Settings saved."));
+  admin.done(e, "Settings saved.");
+  return e.html(200, adminViews.settingsPartial());
 }, $apis.requireSuperuserAuth());

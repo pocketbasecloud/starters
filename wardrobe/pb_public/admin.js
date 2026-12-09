@@ -2,7 +2,7 @@
 // token in this browser (its own key, apart from the staff page), and loads each view from
 // /admin/view/... with that token. Links inside the admin swap the view without a reload.
 import PocketBase, { LocalAuthStore } from "/pocketbase.es.mjs";
-import { inlineError, OFFLINE, requestFailure, TOO_MANY } from "/messages.js";
+import { fieldError, inlineError, OFFLINE, requestFailure, TOO_MANY } from "/messages.js";
 
 const htmxReady = new Promise((resolve) => {
   if (document.readyState !== "loading") resolve();
@@ -16,7 +16,12 @@ const otpForm = document.querySelector("#otp-form");
 const admin = document.querySelector("#admin");
 const view = document.querySelector("#admin-view");
 const pageError = document.querySelector("#admin-error");
+const toasts = document.querySelector("#toasts");
+const confirmDialog = document.querySelector("#confirm");
+const progress = document.querySelector("#admin-progress");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let mfa = null;
+let here = location.href;
 
 function setError(slot, message) {
   slot?.replaceChildren(...(message ? [inlineError(message)] : []));
@@ -39,19 +44,39 @@ function markNav() {
   }
 }
 
-async function load(options) {
+async function load(options = {}) {
+  here = location.href;
   markNav();
   setError(pageError, "");
   await htmxReady;
   await htmx.ajax("GET", viewUrl(), { target: view, swap: "innerHTML" });
-  if (!options || !options.keepScroll) window.scrollTo({ top: 0 });
+  if (!options.keepScroll) window.scrollTo({ top: 0 });
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  // Like a page load, a new view starts at its heading for keyboard and screen reader users.
+  if (options.focus) {
+    const heading = view.querySelector("h1");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }
 }
 
-function go(href) {
+// A form with data-guard that was changed and not saved yet.
+function unsaved() {
+  return view.querySelector("form[data-guard][data-dirty]:not([data-saving])");
+}
+
+async function mayLeave() {
+  if (!unsaved()) return true;
+  return ask({ title: "Leave without saving?", text: "Your changes on this page haven't been saved.", yes: "Leave page", no: "Keep editing" });
+}
+
+async function go(href, options = {}) {
+  if (!options.force && !(await mayLeave())) return;
   const url = new URL(href, location.origin);
   if (url.pathname + url.search !== location.pathname + location.search || url.hash) history.pushState({ admin: true }, "", url);
-  load();
+  load({ focus: true });
 }
 
 function render() {
@@ -135,7 +160,8 @@ document.querySelector("#otp-back").addEventListener("click", () => {
   signinForm.hidden = false;
 });
 
-document.querySelector("#signout").addEventListener("click", () => {
+document.querySelector("#signout").addEventListener("click", async () => {
+  if (!(await mayLeave())) return;
   pb.authStore.clear();
   view.replaceChildren();
   render();
@@ -173,16 +199,210 @@ document.body.addEventListener("htmx:responseError", (event) => {
 
 document.body.addEventListener("htmx:sendError", (event) => setError(event.detail.elt === view ? pageError : slotFor(event.detail.elt), OFFLINE));
 
-// Only cancelling needs a warning, not the other statuses. A "no" puts the menu back.
+// Asks in the page's own dialog. Resolves true for the "yes" button, false for "no", Escape
+// or a click outside it.
+function ask({ title, text, yes, no }) {
+  document.querySelector("#confirm-title").textContent = title || "Are you sure?";
+  document.querySelector("#confirm-text").textContent = text || "";
+  document.querySelector("#confirm-yes").textContent = yes || "Continue";
+  document.querySelector("#confirm-no").textContent = no || "Cancel";
+  const opener = document.activeElement;
+  confirmDialog.returnValue = "";
+  confirmDialog.showModal();
+  confirmDialog.querySelector("button[value=no]").focus();
+  return new Promise((resolve) => {
+    confirmDialog.addEventListener("close", () => {
+      if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+      resolve(confirmDialog.returnValue === "yes");
+    }, { once: true });
+  });
+}
+
+confirmDialog.addEventListener("click", (event) => {
+  if (event.target === confirmDialog) confirmDialog.close("no");
+});
+
+// Every hx-confirm in the admin asks through ask(). For the order status, only cancelling
+// asks; a "no" puts the menu back.
 document.body.addEventListener("htmx:confirm", (event) => {
-  const select = event.detail.elt;
-  if (!event.detail.question || !select.matches("select[name=status]")) return;
+  const elt = event.detail.elt;
+  if (!event.detail.question) return;
   event.preventDefault();
-  if (select.value !== "cancelled" || confirm(event.detail.question)) {
+  const status = elt.matches("select[name=status]");
+  if (status && elt.value !== "cancelled") {
     event.detail.issueRequest(true);
     return;
   }
-  select.value = [...select.options].find((option) => option.defaultSelected)?.value ?? select.value;
+  ask({ title: elt.dataset.confirmTitle, text: event.detail.question, yes: elt.dataset.confirmYes, no: elt.dataset.confirmNo }).then((yes) => {
+    if (yes) event.detail.issueRequest(true);
+    else if (status) elt.value = [...elt.options].find((option) => option.defaultSelected)?.value ?? elt.value;
+  });
+});
+
+// Short confirmations of a change that worked ("Product saved."), sent by the server.
+function toast(message, tone = "") {
+  const item = document.createElement("div");
+  item.className = "zen-toast-stack__item";
+  const clip = document.createElement("div");
+  clip.className = "zen-toast-stack__clip";
+  const box = document.createElement("div");
+  box.className = "zen-toast";
+  if (tone) box.dataset.type = tone;
+  const body = document.createElement("div");
+  body.className = "zen-toast__body";
+  const icon = document.createElement("span");
+  icon.className = "zen-toast__icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.append(document.querySelector(tone ? "#alert-icon" : "#toast-icon").content.cloneNode(true));
+  const content = document.createElement("div");
+  content.className = "zen-toast__content";
+  const text = document.createElement("span");
+  text.className = "zen-type-body-base-medium";
+  text.textContent = message;
+  content.append(text);
+  body.append(icon, content);
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "zen-toast__close";
+  close.setAttribute("aria-label", "Dismiss");
+  close.append(document.querySelector("#close-icon").content.cloneNode(true));
+  box.append(body, close);
+  clip.append(box);
+  item.append(clip);
+  // One at a time is enough: a new message replaces the last.
+  for (const old of toasts.children) old.remove();
+  toasts.append(item);
+  toasts.dataset.empty = "false";
+  let timer;
+  const dismiss = () => {
+    clearTimeout(timer);
+    item.dataset.state = "closing";
+    setTimeout(() => {
+      item.remove();
+      if (!toasts.children.length) toasts.dataset.empty = "true";
+    }, reducedMotion.matches ? 0 : 340);
+  };
+  const wait = () => { clearTimeout(timer); timer = setTimeout(dismiss, 5000); };
+  close.addEventListener("click", dismiss);
+  item.addEventListener("mouseenter", () => clearTimeout(timer));
+  item.addEventListener("mouseleave", wait);
+  item.addEventListener("focusin", () => clearTimeout(timer));
+  item.addEventListener("focusout", wait);
+  wait();
+}
+
+document.body.addEventListener("admin-toast", (event) => toast(event.detail.value));
+
+// A refusal about one field (from lib/admin.js): show it under that field instead of below the form.
+document.body.addEventListener("field-error", (event) => {
+  const { field, message } = event.detail;
+  const scope = event.target.closest?.("tr, form, section") || view;
+  if (!fieldError(scope, field, message) && !fieldError(view, field, message)) return;
+  // The same words are already under the field: take them out of the form's error slot.
+  for (const slot of view.querySelectorAll(".error-slot")) if (slot.textContent.trim() === message) setError(slot, "");
+});
+
+// Unsaved changes: forms marked data-guard remember that they were edited until they save.
+document.addEventListener("input", (event) => {
+  const form = event.target.closest?.("form[data-guard]");
+  if (form) form.dataset.dirty = "true";
+});
+document.addEventListener("change", (event) => {
+  const form = event.target.closest?.("form[data-guard]");
+  if (form) form.dataset.dirty = "true";
+  // Zen switches draw from data-selected.
+  const toggle = event.target.closest?.(".zen-toggle-button");
+  if (toggle) toggle.dataset.selected = String(event.target.checked);
+  // "4 countries" above the ship-to checklist.
+  const picker = event.target.closest?.(".country-picker");
+  if (picker) {
+    const count = picker.querySelectorAll("input:checked").length;
+    picker.querySelector("[data-country-count]").textContent = count ? `${count} ${count === 1 ? "country" : "countries"}` : "none ticked";
+  }
+});
+window.addEventListener("beforeunload", (event) => {
+  if (unsaved()) event.preventDefault();
+});
+
+// Photo upload: drop files on a dropzone, or click it to choose. The caption shows progress.
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+function dropzoneFor(event) {
+  return event.target.closest?.(".upload-zone");
+}
+document.addEventListener("dragover", (event) => {
+  const zone = dropzoneFor(event);
+  if (!zone || !event.dataTransfer?.types.includes("Files")) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "copy";
+  zone.dataset.state = "dragover";
+});
+document.addEventListener("dragleave", (event) => {
+  const zone = dropzoneFor(event);
+  if (zone && !zone.contains(event.relatedTarget)) delete zone.dataset.state;
+});
+document.addEventListener("drop", (event) => {
+  const zone = dropzoneFor(event);
+  if (!zone) return;
+  event.preventDefault();
+  delete zone.dataset.state;
+  const input = zone.closest("form").querySelector("input[type=file]");
+  const files = [...(event.dataTransfer?.files || [])];
+  const photos = files.filter((file) => PHOTO_TYPES.includes(file.type));
+  if (photos.length === 0) {
+    zone.dataset.state = "alert";
+    setError(slotFor(zone), "Drop photos: JPEG, PNG, WebP or AVIF.");
+    return;
+  }
+  const list = new DataTransfer();
+  for (const file of photos) list.items.add(file);
+  input.files = list.files;
+  input.form.requestSubmit();
+});
+// The window takes a file dropped beside a dropzone as "open this file": stop that.
+window.addEventListener("dragover", (event) => { if (!dropzoneFor(event)) event.preventDefault(); });
+window.addEventListener("drop", (event) => { if (!dropzoneFor(event)) event.preventDefault(); });
+document.body.addEventListener("htmx:xhr:progress", (event) => {
+  const zone = event.target.querySelector?.(".upload-zone");
+  if (!zone || !event.detail.lengthComputable) return;
+  const percent = Math.round((event.detail.loaded / event.detail.total) * 100);
+  const caption = zone.querySelector("[data-upload-caption]");
+  caption.dataset.idle ??= caption.textContent;
+  zone.setAttribute("aria-busy", "true");
+  caption.textContent = percent < 100 ? `Uploading… ${percent}%` : "Saving…";
+});
+// After a refused upload the dropzone is still on the page: put it back as it was.
+document.body.addEventListener("htmx:afterRequest", (event) => {
+  const zone = event.detail.elt.querySelector?.(".upload-zone");
+  if (!zone || !document.contains(zone)) return;
+  zone.removeAttribute("aria-busy");
+  const caption = zone.querySelector("[data-upload-caption]");
+  if (caption.dataset.idle) caption.textContent = caption.dataset.idle;
+  if (!event.detail.successful || event.detail.xhr.status >= 300) zone.dataset.state = "alert";
+  const input = event.detail.elt.querySelector("input[type=file]");
+  if (input) input.value = "";
+});
+
+// A thin bar at the top while anything loads or saves, shown only if it takes a moment.
+let pending = 0;
+let showTimer;
+document.body.addEventListener("htmx:beforeRequest", (event) => {
+  event.detail.elt.closest?.("form[data-guard]")?.setAttribute("data-saving", "true");
+  if (pending++ === 0) showTimer = setTimeout(() => { progress.hidden = false; }, 150);
+  if (event.detail.elt === view) view.setAttribute("aria-busy", "true");
+});
+document.body.addEventListener("htmx:afterRequest", (event) => {
+  const form = event.detail.elt.closest?.("form[data-guard]");
+  if (form) {
+    form.removeAttribute("data-saving");
+    // 422 is a refusal the page shows, not a save.
+    if (event.detail.xhr && event.detail.xhr.status < 300) form.removeAttribute("data-dirty");
+  }
+  if (--pending <= 0) {
+    pending = 0;
+    clearTimeout(showTimer);
+    progress.hidden = true;
+  }
+  if (event.detail.elt === view) view.removeAttribute("aria-busy");
 });
 
 // Links inside the admin swap the view; anything else (the shop, PocketBase, new tabs) is left alone.
@@ -215,15 +435,29 @@ document.addEventListener("submit", (event) => {
 });
 
 document.addEventListener("change", (event) => {
-  if (event.target.matches("[data-submit-on-change]")) event.target.form?.requestSubmit();
+  if (event.target.matches("[data-submit-on-change]")) {
+    if (event.target.type === "file" && event.target.files.length === 0) return;
+    delete event.target.form?.querySelector(".upload-zone")?.dataset.state;
+    event.target.form?.requestSubmit();
+  }
 });
 
-window.addEventListener("popstate", () => {
-  if (signedIn()) load({ keepScroll: true });
+window.addEventListener("popstate", async () => {
+  if (!signedIn()) return;
+  if (unsaved()) {
+    // The browser has already moved: step back to this page while asking.
+    const target = location.href;
+    history.pushState({ admin: true }, "", here);
+    if (!(await mayLeave())) return;
+    unsaved()?.removeAttribute("data-dirty");
+    go(target, { force: true });
+    return;
+  }
+  load({ keepScroll: true });
 });
 
 // Sent by the server: open another view after a change (a new product, a delete).
-document.body.addEventListener("admin-go", (event) => go(event.detail.value));
+document.body.addEventListener("admin-go", (event) => go(event.detail.value, { force: true }));
 // Sent by the server: the colours changed, so re-read the photos panel.
 document.body.addEventListener("admin-photos", (event) => {
   const panel = document.querySelector("#photos");

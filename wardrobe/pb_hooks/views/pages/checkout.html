@@ -5,7 +5,7 @@
     <h1 class="page-title">Checkout</h1>
   </div>
   <div class="checkout-grid">
-    <form id="checkout-form" class="order-card checkout-form" hx-post="/checkout" hx-disabled-elt="find button[type=submit]">
+    <form id="checkout-form" class="order-card checkout-form" hx-post="/checkout" hx-disabled-elt="find button[type=submit]" novalidate data-check>
       {{template "honeypot.html"}}
       <h2>Payment</h2>
       {{if .stripe}}
@@ -28,15 +28,15 @@
       {{/* For cash on delivery only. Disabled (and hidden) while Card is chosen, so its required fields don't block the card checkout. */}}
       <fieldset class="cod-details" {{if .stripe}}disabled{{end}}>
         <h2>Contact</h2>
-        <label class="checkout-field"><span>Full name</span><input name="name" required maxlength="200" autocomplete="name"></label>
+        <label class="checkout-field"><span>Full name</span><input name="name" required maxlength="200" autocomplete="name" data-error="Enter your full name."></label>
         <div class="checkout-row">
-          <label class="checkout-field"><span>Phone</span><input type="tel" name="phone" required maxlength="40" autocomplete="tel" inputmode="tel"></label>
-          <label class="checkout-field"><span>Email</span><input type="email" name="email" required maxlength="254" autocomplete="email"></label>
+          <label class="checkout-field"><span>Phone</span><input type="tel" name="phone" required maxlength="40" autocomplete="tel" inputmode="tel" data-error="Enter a phone number the courier can call, such as +1 555 010 0199."></label>
+          <label class="checkout-field"><span>Email</span><input type="email" name="email" required maxlength="254" autocomplete="email" data-error="Enter an email address, such as alex@example.com."></label>
         </div>
         <h2>Delivery address</h2>
-        <label class="checkout-field"><span>Street and number</span><input name="line1" required maxlength="200" autocomplete="address-line1"></label>
+        <label class="checkout-field"><span>Street and number</span><input name="line1" required maxlength="200" autocomplete="address-line1" data-error="Enter the street and number to deliver to."></label>
         <div class="checkout-row">
-          <label class="checkout-field"><span>City</span><input name="city" required maxlength="100" autocomplete="address-level2"></label>
+          <label class="checkout-field"><span>City</span><input name="city" required maxlength="100" autocomplete="address-level2" data-error="Enter the city to deliver to."></label>
           <label class="checkout-field"><span>Postal code</span><input name="postal_code" maxlength="20" autocomplete="postal-code"></label>
         </div>
         {{if .shipping}}
@@ -53,8 +53,10 @@
       <div id="checkout-error" class="error-slot"></div>
       <a class="link-button checkout-back" href="/cart">{{template "icon-arrow-left"}} Back to cart</a>
     </form>
-    <aside class="order-card">
-      <h2>Order summary</h2>
+    <aside class="order-card summary-card">
+      <details class="summary-fold" open>
+      <summary><h2>Order summary</h2><span class="summary-fold-hint"><span class="summary-fold-total">{{.basket.total}}</span>{{template "icon-chevron-down"}}</span></summary>
+      <div class="summary-body">
       <ul class="order-items">
         {{range .basket.lines}}<li>
           <span class="order-thumb">{{if .thumb}}<img src="{{.thumb}}" alt="">{{end}}<span class="order-qty">{{.quantity}}</span></span>
@@ -65,6 +67,8 @@
       <div class="summary-line"><span>Subtotal</span><span>{{.basket.subtotal}}</span></div>
       <div class="summary-line"><span>Shipping</span><span>{{.basket.shipping}}</span></div>
       <div class="summary-line summary-total"><span>Total</span><strong>{{.basket.total}}</strong></div>
+      </div>
+      </details>
     </aside>
   </div>
 </div>

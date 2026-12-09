@@ -35,3 +35,39 @@ export function requestFailure(xhr) {
     return "Something went wrong. Try again.";
   }
 }
+
+// Puts a message under the field it is about, marks the field invalid and moves focus to it,
+// the way a form checked by the browser does. Returns false if `scope` has no such field.
+export function fieldError(scope, name, message) {
+  const input = scope?.querySelector(`[name="${CSS.escape(name)}"]:not([type=hidden]):not(:disabled)`);
+  if (!input || !message) return false;
+  clearFieldError(input);
+  const note = document.createElement("span");
+  note.className = "field-error";
+  note.id = `error-${name}-${Math.random().toString(36).slice(2, 8)}`;
+  const icon = document.createElement("span");
+  icon.setAttribute("aria-hidden", "true");
+  icon.append(document.querySelector("#alert-icon").content.cloneNode(true));
+  const text = document.createElement("span");
+  text.textContent = message;
+  note.append(icon, text);
+  (input.closest("label, td") || input.parentElement).append(note);
+  input.setAttribute("aria-invalid", "true");
+  input.setAttribute("aria-describedby", [input.getAttribute("aria-describedby"), note.id].filter(Boolean).join(" "));
+  input.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  input.focus({ preventScroll: true });
+  const clear = () => clearFieldError(input);
+  input.addEventListener("input", clear, { once: true });
+  input.addEventListener("change", clear, { once: true });
+  return true;
+}
+
+export function clearFieldError(input) {
+  if (input.getAttribute("aria-invalid") !== "true") return;
+  input.removeAttribute("aria-invalid");
+  const ids = (input.getAttribute("aria-describedby") || "").split(" ").filter(Boolean);
+  for (const id of ids.filter((id) => id.startsWith("error-"))) document.getElementById(id)?.remove();
+  const rest = ids.filter((id) => !id.startsWith("error-")).join(" ");
+  if (rest) input.setAttribute("aria-describedby", rest);
+  else input.removeAttribute("aria-describedby");
+}

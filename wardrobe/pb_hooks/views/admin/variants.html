@@ -4,7 +4,6 @@
     <span class="zen-text zen-type-body-small-regular" data-tone="light">{{.total}} in stock</span>
   </div>
   <p class="hint">Changes save as you leave a field. Checkout holds stock while a buyer pays and puts it back if they don't.</p>
-  {{if .notice}}{{template "saved" .notice}}{{end}}
   <div id="variants-error" class="error-slot"></div>
   {{if .variants}}
   <div class="zen-table admin-table variant-table">

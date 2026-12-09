@@ -3,6 +3,7 @@
 // the audit log under the superuser's email. Order changes live in lib/orders.js.
 const audit = require(`${__hooks}/lib/audit.js`);
 const settings = require(`${__hooks}/lib/settings.js`);
+const prose = require(`${__hooks}/lib/prose.js`);
 
 const ID = /^[a-z0-9]{15}$/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -33,6 +34,11 @@ function slugify(text) {
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120);
 }
 
+// A refusal about one field: the admin puts `message` under that field and moves focus to it.
+function invalid(field, message) {
+  return new BadRequestError(message, { [field]: message });
+}
+
 function checked(body, name) {
   const value = body[name];
   return value === true || value === "on" || value === "true" || value === "1";
@@ -58,7 +64,8 @@ function save(app, record) {
   try {
     app.save(record);
   } catch (error) {
-    throw new BadRequestError(explain(error));
+    const field = (/^(?:\w+Error:\s*)?([a-z_]+)(?:\.\d+)?:/.exec(String((error && error.message) || error)) || [])[1];
+    throw field ? invalid(field, explain(error)) : new BadRequestError(explain(error));
   }
 }
 
@@ -71,11 +78,11 @@ function find(collection, id, what) {
   }
 }
 
-function price(text, label, currency, required) {
+function price(text, label, currency, required, field) {
   const raw = String(text ?? "").trim();
-  if (required && raw === "") throw new BadRequestError(`Enter a ${label.toLowerCase()}, such as ${settings.ZERO_DECIMAL.includes(currency) ? "150000" : "58.00"}.`);
+  if (required && raw === "") throw invalid(field, `Enter a ${label.toLowerCase()}, such as ${settings.ZERO_DECIMAL.includes(currency) ? "150000" : "58.00"}.`);
   const amount = settings.toMinor(raw, currency);
-  if (amount === null) throw new BadRequestError(`${label} must be a number, such as ${settings.ZERO_DECIMAL.includes(currency) ? "150000" : "58.00"}.`);
+  if (amount === null) throw invalid(field, `${label} must be a number, such as ${settings.ZERO_DECIMAL.includes(currency) ? "150000" : "58.00"}.`);
   return amount;
 }
 
@@ -84,19 +91,27 @@ function saveProduct(id, body, actor) {
   const currency = settings.current().currency;
   const product = id ? find("products", id, "Product") : new Record($app.findCollectionByNameOrId("products"));
   const name = clean(body.name, 120);
-  if (!name) throw new BadRequestError("Give the product a name.");
+  if (!name) throw invalid("name", "Give the product a name.");
   const slug = slugify(clean(body.slug, 120) || name);
-  if (!SLUG.test(slug)) throw new BadRequestError("The web address can only use letters, numbers and dashes.");
+  if (!SLUG.test(slug)) throw invalid("slug", "The web address can only use letters, numbers and dashes.");
   const category = clean(body.category, 15);
   if (category) find("categories", category, "Category");
   product.set("name", name);
   product.set("slug", slug);
   product.set("category", category);
-  product.set("price", price(body.price, "Price", currency, true));
-  product.set("compare_at_price", price(body.compare_at_price, "Original price", currency, false));
+  product.set("price", price(body.price, "Price", currency, true, "price"));
+  product.set("compare_at_price", price(body.compare_at_price, "Original price", currency, false, "compare_at_price"));
+  // lib/validate.js refuses this too; checked here first so the message lands under the field.
+  const compareAt = product.getInt("compare_at_price");
+  if (compareAt !== 0 && compareAt <= product.getInt("price")) {
+    throw invalid("compare_at_price", "The original price must be higher than the price. Leave it empty when the product isn't on sale.");
+  }
   product.set("summary", clean(body.summary, 200));
-  product.set("description", String(body.description ?? "").trim());
-  product.set("details", String(body.details ?? "").trim());
+  // The form sends plain text, or the HTML itself for a description it couldn't show as text.
+  for (const name of ["description", "details"]) {
+    const value = String(body[name] ?? "").trim();
+    product.set(name, body[`${name}_format`] === "html" ? value : prose.toHtml(value));
+  }
   product.set("featured", checked(body, "featured"));
   product.set("active", checked(body, "active"));
   save($app, product);
@@ -119,7 +134,7 @@ function hex(value) {
 
 function stockFrom(value) {
   const stock = Number(String(value ?? "").trim() || 0);
-  if (!Number.isInteger(stock) || stock < 0 || stock > 100000) throw new BadRequestError("Stock must be a whole number from 0 to 100000.");
+  if (!Number.isInteger(stock) || stock < 0 || stock > 100000) throw invalid("stock", "Stock must be a whole number from 0 to 100000.");
   return stock;
 }
 
@@ -129,10 +144,10 @@ function addVariants(productId, body, actor) {
   const color = clean(body.color, 40);
   const swatch = hex(body.color_hex);
   const sizes = [...new Set(String(body.sizes || "").split(/[,;\n]/).map((size) => clean(size, 20)).filter(Boolean))];
-  if (!color) throw new BadRequestError("Name the colour, such as Navy.");
-  if (!swatch) throw new BadRequestError("Pick a swatch colour.");
-  if (sizes.length === 0) throw new BadRequestError("List at least one size, such as S, M, L.");
-  if (sizes.length > 30) throw new BadRequestError("Add up to 30 sizes at a time.");
+  if (!color) throw invalid("color", "Name the colour, such as Navy.");
+  if (!swatch) throw invalid("color_hex", "Pick a swatch colour.");
+  if (sizes.length === 0) throw invalid("sizes", "List at least one size, such as S, M, L.");
+  if (sizes.length > 30) throw invalid("sizes", "Add up to 30 sizes at a time.");
   const stock = stockFrom(body.stock);
   const existing = $app.findRecordsByFilter("variants", "product = {:product} && color = {:color}", "", 500, 0, { product: product.id, color });
   const taken = existing.map((variant) => variant.getString("size").toLowerCase());
@@ -165,9 +180,9 @@ function updateVariant(id, body, actor) {
   const color = clean(body.color, 40);
   const size = clean(body.size, 20);
   const swatch = hex(body.color_hex);
-  if (!color) throw new BadRequestError("Name the colour, such as Navy.");
-  if (!size) throw new BadRequestError("Give the variant a size, such as M, 32 or One size.");
-  if (!swatch) throw new BadRequestError("Pick a swatch colour.");
+  if (!color) throw invalid("color", "Name the colour, such as Navy.");
+  if (!size) throw invalid("size", "Give the variant a size, such as M, 32 or One size.");
+  if (!swatch) throw invalid("color_hex", "Pick a swatch colour.");
   variant.set("color", color);
   variant.set("size", size);
   variant.set("color_hex", swatch);
@@ -177,7 +192,7 @@ function updateVariant(id, body, actor) {
     $app.save(variant);
   } catch (error) {
     const text = String(error);
-    throw new BadRequestError(/unique/i.test(text) ? `This product already has ${color} in ${size}.` : explain(error));
+    throw /unique/i.test(text) ? invalid("size", `This product already has ${color} in ${size}.`) : new BadRequestError(explain(error));
   }
   const after = `${variant.getString("color")} / ${variant.getString("size")}, stock ${variant.getInt("stock")}`;
   if (before !== after) audit.record($app, { actor, action: "variant.updated", target: `variants/${variant.id}`, detail: `${variant.getString("sku")}: ${before} → ${after}` });
@@ -238,18 +253,18 @@ function changePhoto(productId, color, file, change, actor) {
 function saveCategory(id, body, actor) {
   const category = id ? find("categories", id, "Category") : new Record($app.findCollectionByNameOrId("categories"));
   const name = clean(body.name, 60);
-  if (!name) throw new BadRequestError("Name the category, such as Knitwear.");
+  if (!name) throw invalid("name", "Name the category, such as Knitwear.");
   const slug = slugify(clean(body.slug, 60) || name).slice(0, 60);
-  if (!SLUG.test(slug)) throw new BadRequestError("The web address can only use letters, numbers and dashes.");
+  if (!SLUG.test(slug)) throw invalid("name", "The web address can only use letters, numbers and dashes.");
   const sort = Number(String(body.sort ?? "").trim() || (id ? category.getInt("sort") : 0));
-  if (!Number.isInteger(sort)) throw new BadRequestError("Order must be a whole number.");
+  if (!Number.isInteger(sort)) throw invalid("sort", "Order must be a whole number.");
   category.set("name", name);
   category.set("slug", slug);
   category.set("sort", sort);
   try {
     $app.save(category);
   } catch (error) {
-    throw new BadRequestError(/unique/i.test(String(error)) ? "Another category already uses this web address." : explain(error));
+    throw /unique/i.test(String(error)) ? invalid("name", "Another category already uses this name.") : new BadRequestError(explain(error));
   }
   audit.record($app, { actor, action: id ? "category.updated" : "category.created", target: `categories/${category.id}`, detail: `${id ? "Updated" : "Created"} category ${name}` });
   return category;
@@ -262,27 +277,34 @@ function deleteCategory(id, actor) {
   audit.record($app, { actor, action: "category.deleted", target: `categories/${id}`, detail: `Deleted category ${category.getString("name")}` });
 }
 
-function countries(text) {
-  const codes = String(text || "").toUpperCase().split(/[^A-Z]+/).filter(Boolean);
-  const bad = codes.filter((code) => code.length !== 2);
-  if (bad.length > 0) throw new BadRequestError(`Use two-letter country codes, such as US, GB or VN. Not: ${bad.slice(0, 3).join(", ")}.`);
-  return [...new Set(codes)].join(",");
+// Ship-to countries: the ticked boxes (`ship_countries`, one value or a list) and any codes typed
+// in `ship_other`. Countries kept from before stay in their order, since the checkout
+// preselects the first; new ones follow.
+function countries(body, before) {
+  const codesIn = (value) => String(value ?? "").toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+  const other = codesIn(body.ship_other);
+  const bad = other.filter((code) => code.length !== 2);
+  if (bad.length > 0) throw invalid("ship_other", `Use two-letter country codes, such as MX or KR. Not: ${bad.slice(0, 3).join(", ")}.`);
+  const ticked = [].concat(body.ship_countries ?? []).flatMap(codesIn).filter((code) => code.length === 2);
+  const chosen = new Set([...ticked, ...other]);
+  const kept = (before || []).filter((code) => chosen.has(code));
+  return [...new Set([...kept, ...chosen])].join(",");
 }
 
 function saveSettings(body, actor) {
   const record = $app.findFirstRecordByFilter("settings", "id != ''");
   const currency = clean(body.currency, 3).toLowerCase();
-  if (!/^[a-z]{3}$/.test(currency)) throw new BadRequestError("Currency is a three-letter code, such as usd, eur or vnd.");
+  if (!/^[a-z]{3}$/.test(currency)) throw invalid("currency", "Currency is a three-letter code, such as usd, eur or vnd.");
   const lowStock = Number(String(body.low_stock ?? "").trim() || 0);
-  if (!Number.isInteger(lowStock) || lowStock < 0 || lowStock > 1000) throw new BadRequestError("Low stock must be a whole number from 0 to 1000.");
+  if (!Number.isInteger(lowStock) || lowStock < 0 || lowStock > 1000) throw invalid("low_stock", "Low stock must be a whole number from 0 to 1000.");
   const site = clean(body.site, 100);
-  if (!site) throw new BadRequestError("Give the shop a name.");
+  if (!site) throw invalid("site", "Give the shop a name.");
   record.set("currency", currency);
   record.set("tagline", clean(body.tagline, 200));
   record.set("shipping_note", clean(body.shipping_note, 200));
-  record.set("shipping_fee", price(body.shipping_fee, "Shipping fee", currency, false));
-  record.set("free_shipping_over", price(body.free_shipping_over, "Free shipping threshold", currency, false));
-  record.set("ship_countries", countries(body.ship_countries));
+  record.set("shipping_fee", price(body.shipping_fee, "Shipping fee", currency, false, "shipping_fee"));
+  record.set("free_shipping_over", price(body.free_shipping_over, "Free shipping threshold", currency, false, "free_shipping_over"));
+  record.set("ship_countries", countries(body, settings.current().ship_countries));
   record.set("low_stock", lowStock);
   record.set("cod", checked(body, "cod"));
   save($app, record);
@@ -294,8 +316,9 @@ function saveSettings(body, actor) {
   audit.record($app, { actor, action: "settings.updated", target: `settings/${record.id}`, detail: `Shop settings saved; cash on delivery ${record.getBool("cod") ? "on" : "off"}` });
 }
 
-// Answers a failed change: the reason goes into the form's error slot (`slot`) with a 422.
-// A missing record stays a 404, and anything unexpected is logged and shown plainly.
+// Answers a failed change: the reason goes into the form's error slot (`slot`) with a 422,
+// and, when it is about one field, the admin moves it under that field. A missing record
+// stays a 404, and anything unexpected is logged and shown plainly.
 function refuse(e, slot, error) {
   const status = Number(error && error.status) || 0;
   if (status === 404) throw error;
@@ -304,10 +327,19 @@ function refuse(e, slot, error) {
     $app.logger().error("admin change failed", "path", e.request.url.path, "error", String(error));
     text = "That didn't save. Try again.";
   }
+  const field = status === 400 && error.data ? Object.keys(error.data)[0] || "" : "";
   const adminViews = require(`${__hooks}/admin-views.js`);
   e.response.header().set("HX-Retarget", slot);
   e.response.header().set("HX-Reswap", "innerHTML");
+  if (field) e.response.header().set("HX-Trigger-After-Settle", JSON.stringify({ "field-error": { field, message: text } }));
   return e.html(422, adminViews.notice(text, "negative"));
 }
 
-module.exports = { refuse, slugify, explain, saveProduct, deleteProduct, addVariants, updateVariant, deleteVariant, addPhotos, changePhoto, saveCategory, deleteCategory, saveSettings };
+// Answers a change that worked: the admin shows `text` in a toast once the page has updated.
+// `events` are more HX-Trigger events for the page, such as { "admin-photos": productId }.
+function done(e, text, events) {
+  if (events && Object.keys(events).length > 0) e.response.header().set("HX-Trigger", JSON.stringify(events));
+  if (text) e.response.header().set("HX-Trigger-After-Settle", JSON.stringify({ "admin-toast": text }));
+}
+
+module.exports = { refuse, done, slugify, explain, saveProduct, deleteProduct, addVariants, updateVariant, deleteVariant, addPhotos, changePhoto, saveCategory, deleteCategory, saveSettings };

@@ -100,7 +100,7 @@ routerAdd("POST", "/checkout", (e) => {
   if (String(body.payment || "") === "cod") {
     if (!ways.cod) return http.refuse(e, 422, "Cash on delivery isn't offered right now. Pay by card instead.", slot);
     const read = require(`${__hooks}/lib/buyer.js`).read(body, store.ship_countries, { phone: true, address: true });
-    if (read.problem) return http.refuse(e, 422, read.problem, slot);
+    if (read.problem) return http.refuse(e, 422, read.problem, slot, read.field);
     const placed = orders.placeCod(lines, store, read.buyer);
     if (placed.shortages.length > 0) return http.refuse(e, 422, `${placed.shortages.join(". ")}. Update your cart and try again.`, slot);
     if (!placed.order) return http.refuse(e, 422, "Your cart is empty.", slot);
@@ -205,7 +205,7 @@ routerAdd("POST", "/demo/pay/{order}", (e) => {
   }
   const store = settings.current();
   const read = demo.buyerFrom(body, store.ship_countries);
-  if (read.problem) return http.refuse(e, 422, read.problem, slot);
+  if (read.problem) return http.refuse(e, 422, read.problem, slot, read.field);
   demo.pay(order.id, read.buyer, store.ship_countries);
   e.response.header().set("HX-Redirect", `/thanks?order=${order.id}`);
   return e.html(200, "");

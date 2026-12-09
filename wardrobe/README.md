@@ -104,7 +104,14 @@ asks for the one-time code too if you turned that on. It has:
   mark its cash collected there.
 - **Products**: add and edit products, categories, colours, sizes, stock and
   photos. A new product stays hidden until you tick *Show in the shop*.
-- **Settings**: payments, shop name, shipping and currency.
+  Write descriptions as plain text: a blank line starts a new paragraph, a
+  line starting with `- ` is a bullet point and `**two stars**` make words
+  bold. Drop photos on a colour's box to upload them.
+- **Settings**: payments, shop name, ship-to countries, shipping and currency.
+
+Saves show a short message in the corner. Anything that can't be undone
+(cancelling an order, deleting a product, size, category or photo) asks first,
+and leaving a form with unsaved changes asks too.
 
 Every change is written to `audit_log` with who made it. The PocketBase
 dashboard (`/_/`) still works for anything the admin doesn't cover.

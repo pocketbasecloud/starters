@@ -5,6 +5,7 @@ const http = require(`${__hooks}/lib/http.js`);
 const orders = require(`${__hooks}/lib/orders.js`);
 const settings = require(`${__hooks}/lib/settings.js`);
 const sizes = require(`${__hooks}/lib/sizes.js`);
+const prose = require(`${__hooks}/lib/prose.js`);
 const { shared } = require(`${__hooks}/views.js`);
 
 const DIR = `${__hooks}/views/admin`;
@@ -229,13 +230,12 @@ function history(target) {
   }));
 }
 
-function orderView(order, notice) {
+function orderView(order) {
   const data = shared.orderData(order);
   const status = order.getString("status");
   const intent = order.getString("payment_intent");
   return {
     title: `Order #${data.number}`,
-    notice,
     order: {
       ...data,
       label: STATUS_LABELS[status] || status,
@@ -249,15 +249,15 @@ function orderView(order, notice) {
   };
 }
 
-function orderDetail(id, notice) {
+function orderDetail(id) {
   const order = orderRecord(id);
   if (!order) return null;
-  return render("order", orderView(order, notice));
+  return render("order", orderView(order));
 }
 
-function orderPanel(id, notice) {
+function orderPanel(id) {
   const order = orderRecord(id);
-  return render("order-detail", orderView(order, notice));
+  return render("order-detail", orderView(order));
 }
 
 function productRows(query) {
@@ -305,18 +305,17 @@ function productRows(query) {
   };
 }
 
-function categoryList(notice) {
+function categoryList() {
   const records = $app.findRecordsByFilter("categories", "", "sort,name", 200, 0);
   const counts = {};
   for (const product of $app.findRecordsByFilter("products", "category != ''", "", 10000, 0)) counts[product.getString("category")] = (counts[product.getString("category")] || 0) + 1;
   return {
-    notice,
     categories: records.map((category) => ({ id: category.id, name: category.getString("name"), slug: category.getString("slug"), sort: category.getInt("sort"), productsLabel: plural(counts[category.id] || 0, "product") })),
   };
 }
 
 function productList(query) {
-  return render("products", { title: "Products", ...productRows(query), ...categoryList("") });
+  return render("products", { title: "Products", ...productRows(query), ...categoryList() });
 }
 
 function productRecord(id) {
@@ -349,13 +348,13 @@ function variantData(product) {
   });
 }
 
-function variantsView(product, notice) {
+function variantsView(product) {
   const rows = variantData(product);
   const total = rows.reduce((count, row) => count + row.stock, 0);
-  return { product: { id: product.id, name: product.getString("name"), active: product.getBool("active") }, variants: rows, total, notice };
+  return { product: { id: product.id, name: product.getString("name"), active: product.getBool("active") }, variants: rows, total };
 }
 
-function photosView(product, notice) {
+function photosView(product) {
   const colors = [...new Set(variantData(product).map((row) => row.color))];
   const byColor = shared.colorPhotosFor([product.id])[product.id] || {};
   const own = product.getStringSlice("images");
@@ -373,16 +372,15 @@ function photosView(product, notice) {
       photos: (byColor[color] || []).map((shot, index) => ({ ...shot, file: files[index] })),
     });
   }
-  return { product: { id: product.id }, groups: groups.map((group) => ({ ...group, full: group.photos.length >= 6, inputId: `photos-${group.color ? group.color.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "all"}` })), notice };
+  return { product: { id: product.id }, groups: groups.map((group) => ({ ...group, full: group.photos.length >= 6, inputId: `photos-${group.color ? group.color.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "all"}` })) };
 }
 
-function productForm(product, notice) {
+function productForm(product) {
   const store = settings.current();
   const categories = $app.findRecordsByFilter("categories", "", "sort,name", 200, 0);
   const chosen = product ? product.getString("category") : "";
   const compareAt = product ? product.getInt("compare_at_price") : 0;
   return {
-    notice,
     isNew: !product,
     currency: store.currency.toUpperCase(),
     decimals: !settings.ZERO_DECIMAL.includes(store.currency),
@@ -394,44 +392,67 @@ function productForm(product, notice) {
       price: settings.toMajor(product.getInt("price"), store.currency),
       compareAt: compareAt > 0 ? settings.toMajor(compareAt, store.currency) : "",
       summary: product.getString("summary"),
-      description: product.getString("description"),
-      details: product.getString("details"),
+      description: proseField(product.getString("description")),
+      details: proseField(product.getString("details")),
       featured: product.getBool("featured"),
       active: product.getBool("active"),
-    } : { active: false },
+    } : { active: false, description: proseField(""), details: proseField("") },
   };
 }
 
-function productDetail(id, notice) {
+function productDetail(id) {
   const product = productRecord(id);
   if (!product) return null;
-  const variants = variantsView(product, "");
+  const variants = variantsView(product);
   return render("product", {
     title: product.getString("name"),
-    form: productForm(product, notice || ""),
+    form: productForm(product),
     variants,
-    photos: photosView(product, ""),
+    photos: photosView(product),
     sellable: variants.variants.some((row) => row.stock > 0),
     history: history(`products/${product.id}`).slice(-20).reverse(),
   });
 }
 
 function newProduct() {
-  return render("product", { title: "New product", form: productForm(null, ""), isNew: true });
+  return render("product", { title: "New product", form: productForm(null), isNew: true });
 }
 
-function settingsView(notice) {
+// A description for the form: as plain text, or as its HTML when the text form would lose
+// something (see lib/prose.js).
+function proseField(html) {
+  const text = prose.toText(html);
+  return text === null ? { text: html, html: true } : { text, html: false };
+}
+
+// Currencies the settings form offers; the saved one is added if it isn't here.
+const CURRENCIES = [
+  ["usd", "US dollar"], ["eur", "Euro"], ["gbp", "British pound"], ["aud", "Australian dollar"], ["cad", "Canadian dollar"],
+  ["nzd", "New Zealand dollar"], ["chf", "Swiss franc"], ["sek", "Swedish krona"], ["nok", "Norwegian krone"], ["dkk", "Danish krone"],
+  ["jpy", "Japanese yen"], ["krw", "South Korean won"], ["sgd", "Singapore dollar"], ["hkd", "Hong Kong dollar"], ["vnd", "Vietnamese dong"],
+];
+
+function settingsView() {
   const store = settings.current();
+  const known = shared.COUNTRIES;
+  const shipTo = Object.keys(known)
+    .map((code) => ({ code, name: known[code], on: store.ship_countries.includes(code) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const currencies = CURRENCIES.map(([code, name]) => ({ code, name, label: `${code.toUpperCase()} · ${name}`, selected: code === store.currency }));
+  if (!currencies.some((currency) => currency.selected)) currencies.unshift({ code: store.currency, label: store.currency.toUpperCase(), selected: true });
   return {
-    notice,
     site: shared.siteName(),
     store: {
       ...store,
       shippingFee: settings.toMajor(store.shipping_fee, store.currency),
       freeOver: store.free_shipping_over > 0 ? settings.toMajor(store.free_shipping_over, store.currency) : "",
-      countries: store.ship_countries.join(", "),
       code: store.currency.toUpperCase(),
     },
+    shipTo,
+    shipCount: shipTo.filter((country) => country.on).length,
+    // Codes the checklist doesn't have, such as MX: kept in the free-text field.
+    shipOther: store.ship_countries.filter((code) => !known[code]).join(", "),
+    currencies,
     payments: payments(),
   };
 }
@@ -451,20 +472,20 @@ module.exports = {
     const product = $app.findRecordById("products", variant.getString("product"));
     return render("variant-row", variantData(product).find((row) => row.id === variant.id));
   },
-  variantsPartial(product, notice) {
-    return render("variants", variantsView(product, notice));
+  variantsPartial(product) {
+    return render("variants", variantsView(product));
   },
-  photosPartial(product, notice) {
-    return render("photos", photosView(product, notice));
+  photosPartial(product) {
+    return render("photos", photosView(product));
   },
-  categoriesPartial(notice) {
-    return render("categories", categoryList(notice));
+  categoriesPartial() {
+    return render("categories", categoryList());
   },
   settingsPage() {
-    return render("settings", { title: "Settings", ...settingsView("") });
+    return render("settings", { title: "Settings", ...settingsView() });
   },
-  settingsPartial(notice) {
-    return render("settings-form", settingsView(notice));
+  settingsPartial() {
+    return render("settings-form", settingsView());
   },
   notice(text, tone) {
     return render("notice", { text, tone: tone || "negative" });

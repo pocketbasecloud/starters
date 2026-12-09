@@ -1,8 +1,17 @@
-<form class="settings-grid" hx-patch="/admin/settings" hx-target="#settings-form" hx-disabled-elt="find button[type=submit]">
+<form class="settings-grid" data-guard hx-patch="/admin/settings" hx-target="#settings-form" hx-disabled-elt="find button[type=submit]">
   <div class="admin-stack">
     <section class="zen-card panel admin-form" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
       <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Payments</h2>
-      <label class="check check-card"><input type="checkbox" name="cod" {{if .store.cod}}checked{{end}}><span><strong>Cash on delivery</strong><span class="muted">Buyers can order without a card: they give a phone and address, and pay the courier. The order holds its stock; mark the cash collected in Orders.</span></span></label>
+      <label class="zen-toggle setting-switch">
+        <span class="zen-toggle__content">
+          <span class="zen-toggle__label zen-type-body-base-medium">Cash on delivery</span>
+          <span class="zen-toggle__caption zen-type-body-small-regular">Buyers can order without a card: they give a phone and address, and pay the courier. The order holds its stock; mark the cash collected in Orders.</span>
+        </span>
+        <span class="zen-toggle-button" data-selected="{{if .store.cod}}true{{else}}false{{end}}">
+          <input type="checkbox" role="switch" name="cod" {{if .store.cod}}checked{{end}}>
+          <span class="zen-toggle-button__track" aria-hidden="true"><span class="zen-toggle-button__dot"></span></span>
+        </span>
+      </label>
       <div class="check check-card is-static {{if .payments.stripe}}is-on{{end}}">
         {{if .payments.stripe}}{{template "icon-check-circle"}}{{else}}{{template "icon-close"}}{{end}}
         <span><strong>Card (Stripe)</strong><span class="muted">{{if .payments.stripe}}On, {{.payments.stripeMode}} mode.{{if not .payments.webhook}} Set <code>STRIPE_WEBHOOK_SECRET</code> too, so card orders confirm at once.{{end}}{{else}}Off. Set <code>STRIPE_SECRET_KEY</code> (and <code>STRIPE_WEBHOOK_SECRET</code>) on the server to take cards. Keys never go in this form.{{end}}</span></span>
@@ -26,22 +35,29 @@
         <label class="field"><span>Flat shipping fee ({{.store.code}})</span><input name="shipping_fee" value="{{.store.shippingFee}}" inputmode="decimal"></label>
         <label class="field"><span>Free shipping from</span><input name="free_shipping_over" value="{{.store.freeOver}}" inputmode="decimal" placeholder="Off"></label>
       </div>
-      <label class="field"><span>Ship-to countries</span><input name="ship_countries" value="{{.store.countries}}" placeholder="US, CA, GB" autocapitalize="characters"></label>
-      <p class="hint">Two-letter codes. Card checkout asks for an address in these; leave it empty to sell without shipping (no address, no fee). Cash on delivery always asks for an address.</p>
+      <fieldset class="country-picker">
+        <legend><span>Ship to</span> <span class="muted" data-country-count>{{if .shipCount}}{{.shipCount}} {{if eq .shipCount 1}}country{{else}}countries{{end}}{{else}}none ticked{{end}}</span></legend>
+        <div class="country-grid">
+          {{range .shipTo}}<label class="check"><input type="checkbox" name="ship_countries" value="{{.code}}" {{if .on}}checked{{end}}><span>{{.name}}</span></label>{{end}}
+        </div>
+      </fieldset>
+      <label class="field"><span>Other countries</span><input name="ship_other" value="{{.shipOther}}" placeholder="Two-letter codes, such as MX, KR" autocapitalize="characters"></label>
+      <p class="hint">Card checkout asks for an address in one of these. Tick none to sell without shipping (no address, no fee). Cash on delivery always asks for an address.</p>
       <label class="field field-short"><span>Low stock at</span><input name="low_stock" type="number" min="0" max="1000" step="1" value="{{.store.low_stock}}"></label>
       <p class="hint">Sizes with this many or fewer left show “Only N left” in the shop and under Low stock.</p>
     </div></section>
 
     <section class="zen-card panel admin-form" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
       <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Currency and email</h2>
-      <label class="field field-short"><span>Currency</span><input name="currency" value="{{.store.currency}}" maxlength="3" pattern="[A-Za-z]{3}" required></label>
-      <p class="hint">A three-letter code such as usd, eur, gbp or vnd. Changing it doesn't convert prices: update them after.</p>
+      <label class="field"><span>Currency</span>
+        <select name="currency" required>{{range .currencies}}<option value="{{.code}}" {{if .selected}}selected{{end}}>{{.label}}</option>{{end}}</select>
+      </label>
+      <p class="hint">Changing it doesn't convert prices: update them after.</p>
       <p class="hint">Order emails: {{if .payments.mail}}sent through {{.payments.mail}}.{{else}}SMTP is off, so buyers may get no confirmation.{{end}} Sender and SMTP live in <a href="/_/#/settings/mail" target="_blank" rel="noopener">PocketBase mail settings</a>.</p>
     </div></section>
   </div>
 
   <div class="settings-actions">
-    {{if .notice}}{{template "saved" .notice}}{{end}}
     <div id="settings-error" class="error-slot"></div>
     <button type="submit" class="zen-button" data-size="md" data-appearance="main" data-level="primary" data-variant="primary"><span class="zen-button__label zen-type-button-label-m">Save settings</span></button>
   </div>

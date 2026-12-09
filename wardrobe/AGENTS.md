@@ -26,7 +26,10 @@ a clothing shop. Read this before changing it.
   Only a superuser marks its cash collected (`collected`, through `/admin`). Card statuses are pending → paid → fulfilled; cash ones are confirmed → fulfilled; both can be cancelled. Keep them apart (`orders.statusesFor`).
 - Every `/admin/view…` and `/admin/…` change route needs `$apis.requireSuperuserAuth()`; staff tokens must not reach them.
 - Stock is held per variant at checkout and given back when a checkout expires or fails; keep both sides in the same transaction.
-- Templates escape every value; use `{{raw}}` only for HTML the owner wrote.
+- Templates escape every value; use `{{raw}}` only for HTML the owner wrote. Product descriptions are written as plain
+  text in `/admin` and stored as HTML made by `lib/prose.js` (which escapes it); keep that round trip lossless.
+- A refusal about one field names it (`invalid(field, …)` in `lib/admin.js`, `{ problem, field }` from `lib/buyer.js`)
+  so the page shows the message under that field (`fieldError` in `pb_public/messages.js`).
 - Copy a list PocketBase returns (`[...records]`) before sorting or reversing it.
 
 ## Changing a running app

@@ -15,10 +15,12 @@ function requireCart() {
 }
 
 // Sends an inline error into the page's error slot instead of the htmx target.
-function refuse(e, status, text, slot) {
+// `field`, when given, is the input the message is about: shop.js moves it under that input.
+function refuse(e, status, text, slot, field) {
   const views = require(`${__hooks}/views.js`);
   e.response.header().set("HX-Retarget", slot || "#cart-error");
   e.response.header().set("HX-Reswap", "innerHTML");
+  if (field) e.response.header().set("HX-Trigger-After-Settle", JSON.stringify({ "field-error": { field, message: text } }));
   return e.html(status, views.error(text));
 }
 
