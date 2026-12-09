@@ -1,0 +1,21 @@
+{{define "content"}}
+<div class="wrap narrow policy">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">{{.policy.heading}}</span></nav>
+  <h1 class="page-title">{{.policy.heading}}</h1>
+  <div class="prose">{{range .policy.paragraphs}}<p>{{.}}</p>{{end}}</div>
+  {{if .policy.sizeGuide}}{{template "policy-size-table"}}{{end}}
+</div>
+{{end}}
+{{define "policy-size-table"}}
+<table class="size-guide">
+  <thead><tr><th>Size</th><th>Chest</th><th>Waist</th><th>Hip</th></tr></thead>
+  <tbody>
+    <tr><td>XS</td><td>82–86</td><td>66–70</td><td>86–90</td></tr>
+    <tr><td>S</td><td>87–92</td><td>71–76</td><td>91–96</td></tr>
+    <tr><td>M</td><td>93–98</td><td>77–82</td><td>97–102</td></tr>
+    <tr><td>L</td><td>99–104</td><td>83–88</td><td>103–108</td></tr>
+    <tr><td>XL</td><td>105–112</td><td>89–96</td><td>109–116</td></tr>
+    <tr><td>XXL</td><td>113–120</td><td>97–104</td><td>117–124</td></tr>
+  </tbody>
+</table>
+{{end}}

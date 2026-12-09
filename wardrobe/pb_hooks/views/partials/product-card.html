@@ -1,0 +1,19 @@
+<li>
+  <a class="card{{if .hoverImage}} has-hover{{end}}" href="/products/{{.slug}}">
+    <span class="card-media">
+      {{template "tile.html" .}}
+      {{if .hoverImage}}<img class="card-hover" src="{{.hoverImage}}" alt="" loading="lazy">{{end}}
+      <span class="badges">
+        {{if .soldOut}}<span class="badge badge-muted">Sold out</span>
+        {{else if .discount}}<span class="badge badge-sale">−{{.discount}}%</span>{{end}}
+        {{if and .featured (not .soldOut)}}<span class="badge">Bestseller</span>{{end}}
+      </span>
+    </span>
+    <span class="card-body">
+      <span class="card-title">{{.name}}</span>
+      <span class="card-price">{{if .compareAt}}<s>{{.compareAt}}</s> <span class="sale-price">{{.price}}</span>{{else}}{{.price}}{{end}}</span>
+      {{if .swatches}}<span class="dots" aria-label="{{len .swatches}} colours">{{range .swatches}}<span class="dot" style="--swatch: {{.hex}}" title="{{.name}}"></span>{{end}}{{if .moreColors}}<span class="more">+{{.moreColors}}</span>{{end}}</span>{{end}}
+      {{if and .low (not .soldOut)}}<span class="card-low">Low stock</span>{{end}}
+    </span>
+  </a>
+</li>

@@ -1,6 +1,6 @@
 # PocketBase Cloud starters
 
-Eleven small, finished sites that run entirely inside PocketBase. Pages are
+Twelve small, finished sites that run entirely inside PocketBase. Pages are
 rendered by JavaScript hooks with PocketBase's built-in template engine, made
 interactive with [htmx](https://htmx.org), and styled with the Zen design
 system. There is no separate server, no Node and no build step.
@@ -10,6 +10,7 @@ system. There is no separate server, no Node and no build step.
 | [`blog`](blog) | Blogs, changelogs, docs | Featured post, cover grid, post pages, drafts |
 | [`landing`](landing) | Launches and waitlists | Hero, features, FAQ, waitlist and contact forms |
 | [`store`](store) | Small shops | Catalogue, cart, Stripe Checkout, orders, staff orders page |
+| [`wardrobe`](wardrobe) | Clothing and fashion shops | Sizes and colours, photos per colour, slide-out cart, Stripe Checkout, receipt emails, staff orders and stock |
 | [`booking`](booking) | Appointments | Services, staff and shifts, open times, email confirmation, staff schedule |
 | [`messaging`](messaging) | Chat in an app or team | Conversations, live messages, unread counts, notifications |
 | [`inbox`](inbox) | Email on your own domain | Your Inbox: mail for your domain through Resend with threads, replies, attachments, keyboard shortcuts |
@@ -83,3 +84,4 @@ generated from the Zen design system: regenerate them rather than editing them.
 ## License
 
 Starters: MIT. htmx: BSD Zero Clause. Inter: SIL Open Font License (see `pb_public/fonts`).
+Sample photos in `wardrobe`: Unsplash License (see `wardrobe/pb_public/samples/CREDITS.md`).

@@ -1,0 +1,57 @@
+{{define "content"}}
+{{$store := .store}}{{$picker := .picker}}{{$note := .shippingNote}}
+{{with .product}}
+<div class="wrap product-page">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span>{{if .category}}<a href="/?category={{.categorySlug}}#shop">{{.category}}</a><span aria-hidden="true">/</span>{{end}}<span aria-current="page">{{.name}}</span></nav>
+  <div class="pdp">
+    {{template "gallery.html" .gallery}}
+    <div class="pdp-info">
+      {{if .category}}<span class="eyebrow">{{.category}}</span>{{end}}
+      <h1 class="pdp-title">{{.name}}</h1>
+      <p class="pdp-price">
+        <span class="{{if .compareAt}}sale-price{{end}}">{{.price}}</span>
+        {{if .compareAt}}<s>{{.compareAt}}</s><span class="badge badge-sale">Save {{.discount}}%</span>{{end}}
+      </p>
+      <p class="pdp-tax">Taxes included where applicable. Shipping calculated at checkout.</p>
+      {{if .summary}}<p class="pdp-summary">{{.summary}}</p>{{end}}
+      {{template "picker.html" $picker}}
+      <ul class="pdp-perks">
+        {{if $note}}<li>{{template "icon-truck"}}<span>{{$note}}</span></li>{{end}}
+        <li>{{template "icon-return"}}<span>Free returns within 30 days</span></li>
+        <li>{{template "icon-lock"}}<span>Checkout on Stripe. We never see your card.</span></li>
+      </ul>
+      <div class="accordion">
+        <details open><summary>Description{{template "icon-chevron-down"}}</summary><div class="prose">{{raw .description}}</div></details>
+        {{if .details}}<details><summary>Fit, fabric and care{{template "icon-chevron-down"}}</summary><div class="prose">{{raw .details}}</div></details>{{end}}
+        <details><summary>Shipping and returns{{template "icon-chevron-down"}}</summary><div class="prose"><p>{{if $note}}{{$note}} {{end}}Orders leave within two business days.</p><p><a href="/policies/shipping">Shipping</a> · <a href="/policies/returns">Returns &amp; exchanges</a></p></div></details>
+      </div>
+    </div>
+  </div>
+  {{if .related}}
+  <section class="section related">
+    <div class="section-head"><h2 class="section-title">You may also like</h2></div>
+    <ul class="products">{{range .related}}{{template "product-card.html" .}}{{end}}</ul>
+  </section>
+  {{end}}
+</div>
+<dialog class="size-dialog" id="size-guide">
+  <form method="dialog" class="size-dialog-head"><h2>Size guide</h2><button class="icon-button" aria-label="Close">{{template "icon-close"}}</button></form>
+  {{template "size-table" .}}
+  <p class="size-note-text">Body measurements in centimetres. Between sizes? Size up for a relaxed fit.</p>
+</dialog>
+{{end}}
+{{end}}
+
+{{define "size-table"}}
+<table class="size-guide">
+  <thead><tr><th>Size</th><th>Chest</th><th>Waist</th><th>Hip</th></tr></thead>
+  <tbody>
+    <tr><td>XS</td><td>82–86</td><td>66–70</td><td>86–90</td></tr>
+    <tr><td>S</td><td>87–92</td><td>71–76</td><td>91–96</td></tr>
+    <tr><td>M</td><td>93–98</td><td>77–82</td><td>97–102</td></tr>
+    <tr><td>L</td><td>99–104</td><td>83–88</td><td>103–108</td></tr>
+    <tr><td>XL</td><td>105–112</td><td>89–96</td><td>109–116</td></tr>
+    <tr><td>XXL</td><td>113–120</td><td>97–104</td><td>117–124</td></tr>
+  </tbody>
+</table>
+{{end}}
