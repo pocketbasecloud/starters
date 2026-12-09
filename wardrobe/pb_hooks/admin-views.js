@@ -9,7 +9,7 @@ const prose = require(`${__hooks}/lib/prose.js`);
 const { shared } = require(`${__hooks}/views.js`);
 
 const DIR = `${__hooks}/views/admin`;
-const PARTIALS = ["order-table.html", "order-detail.html", "product-form.html", "variants.html", "variant-row.html", "photos.html", "categories.html", "settings-form.html", "notice.html"];
+const PARTIALS = ["order-table.html", "order-detail.html", "product-form.html", "variants.html", "variant-row.html", "photos.html", "categories.html", "settings-form.html", "stripe-setup.html", "notice.html"];
 const PER_PAGE = 25;
 const STATUS_LABELS = { pending: "Awaiting payment", paid: "Paid", confirmed: "Confirmed", fulfilled: "Fulfilled", cancelled: "Cancelled" };
 const ORDER_SEGMENTS = [
@@ -79,6 +79,8 @@ function payments(origin) {
   const key = keys.secret.value !== "";
   const smtp = $app.settings().smtp;
   const describe = (found) => ({ from: found.from, mask: stripe.mask(found.value), saved: stripe.mask(found.saved), env: found.from === "env" });
+  // Stripe's own pages for the keys and webhooks, in the mode of the key in use (test until there is one).
+  const dashboard = stripe.mode() === "live" ? "https://dashboard.stripe.com" : "https://dashboard.stripe.com/test";
   return {
     ...ways,
     key,
@@ -87,6 +89,9 @@ function payments(origin) {
     cardOff: key && !ways.stripe,
     stripeMode: stripe.mode(),
     webhook: keys.webhook.value !== "",
+    connected: key && keys.webhook.value !== "",
+    links: { keys: `${dashboard}/apikeys`, webhooks: `${dashboard}/webhooks` },
+    events: stripe.WEBHOOK_EVENTS,
     webhookUrl: origin ? `${origin}/stripe/webhook` : "",
     demoOff: String($os.getenv("DEMO_CHECKOUT") || "").toLowerCase() === "off",
     mail: smtp.enabled ? smtp.host : "",
@@ -507,6 +512,9 @@ module.exports = {
   },
   settingsPartial(e) {
     return render("settings-form", settingsView(e));
+  },
+  stripeSetupPartial(e) {
+    return render("stripe-setup", settingsView(e));
   },
   notice(text, tone) {
     return render("notice", { text, tone: tone || "negative" });

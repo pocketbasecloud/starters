@@ -30,7 +30,7 @@
       {{/* Below the buttons, so a message never pushes Pay under a second click. */}}
       <div id="pay-error" class="error-slot"></div>
       <a class="link-button checkout-back" href="/cart?back={{.order.id}}">{{template "icon-arrow-left"}} Back to cart</a>
-      <p class="muted small">Your items are held for {{.minutes}} minutes. Store owner: add your Stripe keys in the admin's Settings to take real payments.</p>
+      <p class="muted small">Your items are held for {{.minutes}} minutes. Store owner: connect Stripe in the admin's Settings to take real payments.</p>
     </form>
     <aside class="order-card summary-card">
       <details class="summary-fold" open>

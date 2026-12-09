@@ -97,9 +97,28 @@ function call(method, path, params) {
   });
   if (response.statusCode >= 400 || !response.json) {
     const message = response.json && response.json.error ? response.json.error.message : `status ${response.statusCode}`;
-    throw new Error(`Stripe refused ${method} ${path}: ${message}`);
+    const error = new Error(`Stripe refused ${method} ${path}: ${message}`);
+    error.stripeMessage = message;
+    error.stripeStatus = response.statusCode;
+    throw error;
   }
   return response.json;
+}
+
+// The events /stripe/webhook handles (checkout.pb.js). A webhook in Stripe must send all four.
+const WEBHOOK_EVENTS = ["checkout.session.completed", "checkout.session.expired", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed"];
+
+// The webhook Stripe already has for `url`, or null. Stripe lists only those in the key's mode (test or live).
+function findWebhook(url) {
+  const list = call("GET", "/v1/webhook_endpoints?limit=100");
+  return (list.data || []).find((endpoint) => endpoint.url === url) || null;
+}
+
+// Adds the shop's webhook in Stripe. Stripe returns its signing secret this once only.
+function createWebhook(url) {
+  const endpoint = call("POST", "/v1/webhook_endpoints", { url, enabled_events: WEBHOOK_EVENTS, description: "Online shop: confirms card orders" });
+  if (!endpoint.secret) throw new Error("Stripe returned a webhook without its signing secret");
+  return endpoint;
 }
 
 function createCheckoutSession(params) {
@@ -137,4 +156,4 @@ function verifiedEvent(raw, header, secret) {
   }
 }
 
-module.exports = { configured, keys, secretKey, webhookSecret, mode, mask, checkKey, SECRET_KEY, WEBHOOK_SECRET, createCheckoutSession, getSession, expireSession, verifiedEvent };
+module.exports = { configured, keys, secretKey, webhookSecret, mode, mask, checkKey, SECRET_KEY, WEBHOOK_SECRET, WEBHOOK_EVENTS, findWebhook, createWebhook, createCheckoutSession, getSession, expireSession, verifiedEvent };

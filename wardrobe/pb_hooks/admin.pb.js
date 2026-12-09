@@ -228,3 +228,17 @@ routerAdd("PATCH", "/admin/settings", (e) => {
   admin.done(e, "Settings saved.");
   return e.html(200, adminViews.settingsPartial(e));
 }, $apis.requireSuperuserAuth());
+
+// "Set up the webhook for me" in Settings → Payments: adds the shop's webhook in Stripe, saves its secret
+// and answers with the Stripe steps again (stripe-setup.html) for #stripe-setup-slot.
+routerAdd("POST", "/admin/stripe/webhook", (e) => {
+  const admin = require(`${__hooks}/lib/admin.js`);
+  const adminViews = require(`${__hooks}/admin-views.js`);
+  try {
+    admin.setupWebhook(require(`${__hooks}/lib/origin.js`).siteOrigin(e), e.auth.getString("email"));
+  } catch (error) {
+    return admin.refuse(e, "#stripe-setup-error", error);
+  }
+  admin.done(e, "Webhook added in Stripe. Card orders now confirm the moment they're paid.");
+  return e.html(200, adminViews.stripeSetupPartial(e));
+}, $apis.requireSuperuserAuth());

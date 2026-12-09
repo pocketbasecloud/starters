@@ -30,6 +30,10 @@ a clothing shop. Read this before changing it.
   Saved keys live only in `payment_keys` (all rules null, key fields `hidden`); never copy them into `settings`, which
   is public, or into a view, log, audit entry or error message: show `stripe.mask(key)` instead. A new secret key is
   checked with Stripe (`stripe.checkKey`) before it is saved.
+- The webhook's events are `stripe.WEBHOOK_EVENTS`: "Set up the webhook for me" (`POST /admin/stripe/webhook`,
+  `admin.setupWebhook`) creates the endpoint in Stripe with exactly those, and the admin lists them for setting it up by
+  hand. Change that list when `/stripe/webhook` starts or stops handling an event. Stripe returns a webhook's signing
+  secret only when it is created, so never delete or replace an owner's existing endpoint on their behalf.
 - A cash-on-delivery order (`payment = "cod"`) is created only by the shop's checkout while `settings.cod` is on, as `confirmed`, never `paid`.
   `POST /checkout` checks the cash limits and countries again (`settings.codFor`, `settings.codCountries`), and the
   order stores the fee it charged (`cod_fee`, already in `total`).

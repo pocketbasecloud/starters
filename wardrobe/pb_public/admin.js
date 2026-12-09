@@ -293,6 +293,12 @@ function toast(message, tone = "") {
 
 document.body.addEventListener("admin-toast", (event) => toast(event.detail.value));
 
+// After "Set up the webhook for me", focus moves to the line saying Stripe is connected.
+document.body.addEventListener("htmx:afterSettle", (event) => {
+  if (event.detail.target?.id !== "stripe-setup-slot") return;
+  event.detail.target.querySelector("[data-focus-after-swap]")?.focus();
+});
+
 // Copy buttons, such as the Stripe webhook address: data-copy names the field to copy.
 // Without the clipboard API (a plain-http address), the text is selected for Ctrl+C instead.
 document.addEventListener("click", async (event) => {

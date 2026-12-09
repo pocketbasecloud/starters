@@ -1,59 +1,18 @@
-<form class="settings-grid" data-guard hx-patch="/admin/settings" hx-target="#settings-form" hx-disabled-elt="find button[type=submit]">
+<form class="settings-grid" data-guard hx-patch="/admin/settings" hx-target="#settings-form" hx-disabled-elt="#settings-form button[type=submit]">
   <div class="admin-stack">
     <section class="zen-card panel admin-form" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
       <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Payments</h2>
       <label class="zen-toggle setting-switch">
         <span class="zen-toggle__content">
           <span class="zen-toggle__label zen-type-body-base-medium">Card (Stripe){{if .payments.key}} <span class="zen-badge" data-size="small" data-tone="{{if eq .payments.stripeMode "live"}}green{{else}}orange{{end}}" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">{{if eq .payments.stripeMode "live"}}Live mode{{else}}Test mode{{end}}</span></span>{{end}}</span>
-          <span class="zen-toggle__caption zen-type-body-small-regular">{{if .payments.key}}Buyers pay on Stripe's secure page.{{if eq .payments.stripeMode "test"}} Test mode takes Stripe's test cards only: no real money moves.{{end}} Turning it off keeps your keys, and card orders already started still finish.{{else}}Add your Stripe secret key below to take cards.{{end}}</span>
+          <span class="zen-toggle__caption zen-type-body-small-regular">{{if .payments.key}}Buyers pay on Stripe's secure page.{{if eq .payments.stripeMode "test"}} Test mode takes Stripe's test cards only: no real money moves.{{end}} Turning it off keeps your keys, and card orders already started still finish.{{else}}Connect Stripe below to take cards.{{end}}</span>
         </span>
         <span class="zen-toggle-button" data-selected="{{if .payments.stripe}}true{{else}}false{{end}}"{{if not .payments.key}} data-state="disabled"{{end}}>
           <input type="checkbox" role="switch" name="stripe" {{if .payments.stripe}}checked{{end}}{{if not .payments.key}} disabled{{end}}>
           <span class="zen-toggle-button__track" aria-hidden="true"><span class="zen-toggle-button__dot"></span></span>
         </span>
       </label>
-      <fieldset class="stripe-box">
-        <legend>Stripe keys</legend>
-        {{with .payments.secret}}
-        {{if .env}}
-        <div class="key-row" id="stripe-secret-env"><span class="key-name">Secret key</span><span class="key-state"><code>{{.mask}}</code> <span class="zen-badge" data-size="small" data-tone="neutral" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">Set on the server</span></span></span></div>
-        {{if .saved}}<label class="check"><input type="checkbox" name="stripe_secret_key_remove"><span><span>Remove the key saved here (<code>{{.saved}}</code>). The server's key is the one in use.</span></span></label>{{end}}
-        {{else}}
-        <label class="field"><span>Secret key{{if .mask}} <span class="key-saved">Saved: <code>{{.mask}}</code></span>{{end}}</span>
-          <input type="password" name="stripe_secret_key" autocomplete="off" spellcheck="false" data-1p-ignore placeholder="{{if .mask}}Paste a new key to replace it{{else}}sk_test_… or sk_live_…{{end}}" aria-describedby="stripe-keys-help">
-        </label>
-        {{if .mask}}<label class="check"><input type="checkbox" name="stripe_secret_key_remove"><span>Remove the saved key (card payments stop)</span></label>{{end}}
-        {{end}}
-        {{end}}
-
-        {{if .payments.key}}
-        {{if .payments.webhook}}
-        <p class="webhook-status is-on">{{template "icon-check-circle"}}<span>Webhook secret set: card orders confirm the moment they're paid.</span></p>
-        {{else}}
-        <p class="webhook-status is-warn">{{template "icon-alert"}}<span><strong>No webhook secret.</strong> Card orders confirm only when the shop checks Stripe, every 15 minutes. Add the address below in Stripe, then paste its signing secret here.</span></p>
-        {{end}}
-        {{end}}
-        <div class="field">
-          <label for="webhook-url">Webhook address</label>
-          <div class="copy-row">
-            <input id="webhook-url" value="{{.payments.webhookUrl}}" readonly aria-describedby="webhook-help">
-            <button type="button" class="zen-button" data-size="md" data-appearance="main" data-level="secondary" data-variant="secondary" data-copy="#webhook-url" data-copied="Webhook address copied."><span class="zen-button__label zen-type-button-label-m">Copy</span></button>
-          </div>
-        </div>
-        <p class="hint" id="webhook-help">In Stripe: Developers → Webhooks → Add endpoint. Send it <code>checkout.session.completed</code>, <code>checkout.session.expired</code>, <code>checkout.session.async_payment_succeeded</code> and <code>checkout.session.async_payment_failed</code>.</p>
-        {{with .payments.hook}}
-        {{if .env}}
-        <div class="key-row"><span class="key-name">Webhook signing secret</span><span class="key-state"><code>{{.mask}}</code> <span class="zen-badge" data-size="small" data-tone="neutral" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">Set on the server</span></span></span></div>
-        {{if .saved}}<label class="check"><input type="checkbox" name="stripe_webhook_secret_remove"><span><span>Remove the secret saved here (<code>{{.saved}}</code>). The server's secret is the one in use.</span></span></label>{{end}}
-        {{else}}
-        <label class="field"><span>Webhook signing secret{{if .mask}} <span class="key-saved">Saved: <code>{{.mask}}</code></span>{{end}}</span>
-          <input type="password" name="stripe_webhook_secret" autocomplete="off" spellcheck="false" data-1p-ignore placeholder="{{if .mask}}Paste a new secret to replace it{{else}}whsec_…{{end}}" aria-describedby="stripe-keys-help">
-        </label>
-        {{if .mask}}<label class="check"><input type="checkbox" name="stripe_webhook_secret_remove"><span>Remove the saved secret</span></label>{{end}}
-        {{end}}
-        {{end}}
-        <p class="hint" id="stripe-keys-help">Keys you paste here are checked with Stripe, saved in the shop's database where only superusers can read them, and never shown in full again. <code>STRIPE_SECRET_KEY</code> and <code>STRIPE_WEBHOOK_SECRET</code> set on the server win over keys saved here.</p>
-      </fieldset>
+      <div id="stripe-setup-slot">{{template "stripe-setup.html" .}}</div>
 
       <label class="zen-toggle setting-switch">
         <span class="zen-toggle__content">

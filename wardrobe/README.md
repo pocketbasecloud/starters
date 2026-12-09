@@ -33,10 +33,23 @@ Sign in at `/admin` with your PocketBase superuser email and password. Steps
 
 ## Checkout
 
-Card payments need two keys from Stripe. Paste them in `/admin` → *Settings* →
-*Payments* → *Stripe keys* and save, or set them as environment variables on
-the PocketBase instance and redeploy. A key set on the server wins over one
-saved in the admin (see [where the keys are kept](#where-the-keys-are-kept)).
+Card payments need two things from Stripe: a secret key and a webhook. The
+quickest way is `/admin` → *Settings* → *Payments* → *Connect Stripe*:
+
+1. **Secret key**: **Open API keys in Stripe** goes to the right page in
+   Stripe. Copy the secret key, paste it and press **Save key**.
+2. **Webhook**: press **Set up the webhook for me**. The shop adds its address
+   (`https://<your site>/stripe/webhook`) to your Stripe account with the four
+   events below and saves the signing secret Stripe returns. Stripe has to
+   reach the shop's public address, so do this on the deployed shop, not on
+   your own computer. *Or set it up by hand* lists the same steps to do in
+   Stripe yourself.
+
+Once both are done the box says *Stripe is connected*. Start with test keys
+(`sk_test_…`); for real payments do both steps again with Test mode off in
+Stripe. You can also set the keys as environment variables on the PocketBase
+instance and redeploy: a key set on the server wins over one saved in the admin
+(see [where the keys are kept](#where-the-keys-are-kept)).
 
 | Key | Variable | Where to find it |
 | --- | --- | --- |
@@ -89,9 +102,9 @@ API. They never go in `settings`, which every visitor can read. Before a new
 secret key is saved the shop asks Stripe whether it works, so a typo, a
 publishable `pk_` key or a key Stripe rejects is refused under the box. After
 that the admin shows only the key's start and last four characters, such as
-`sk_test_…4242`, and the audit log records that same short form. Leave a box
-empty to keep the saved key, paste a new one to replace it, or tick
-**Remove** to delete it.
+`sk_test_…4242`, and the audit log records that same short form. To replace
+or delete a saved key, open *Change or remove the key* (or *the secret*) under
+its step.
 
 Saved keys live in the database, so they are also in its backups and any
 superuser can read them in the PocketBase dashboard. To keep them out of the

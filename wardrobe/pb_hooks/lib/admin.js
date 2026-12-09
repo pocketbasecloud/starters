@@ -344,6 +344,47 @@ function stripeKeys(body) {
   return { record: notes.length > 0 ? record : null, notes };
 }
 
+// "Set up the webhook for me": adds this shop's /stripe/webhook in the owner's Stripe account with the
+// saved secret key, and saves the signing secret Stripe returns. Stripe shows a webhook's secret only when
+// it is created, so an existing webhook for the same address is left alone and the owner pastes its secret.
+function setupWebhook(origin, actor) {
+  const stripe = require(`${__hooks}/lib/stripe.js`);
+  const keys = stripe.keys();
+  if (!keys.secret.value) throw new BadRequestError("Add your Stripe secret key in step 1 first.");
+  if (keys.webhook.from === "env") throw new BadRequestError("The webhook signing secret is set on the server (STRIPE_WEBHOOK_SECRET), so there's nothing to set up here.");
+  const url = `${origin}/stripe/webhook`;
+  const friendly = (error) => {
+    const status = error.stripeStatus || 0;
+    const said = String(error.stripeMessage || "").replace(/\s+$/, "");
+    if (status === 401) return "Stripe didn't accept the saved secret key. Paste it again in step 1.";
+    if (status === 403) return "This key isn't allowed to add webhooks (a restricted key?). Use your standard secret key, or set the webhook up by hand below.";
+    if (status >= 400 && status < 500) return `Stripe didn't add the webhook: ${said} Stripe needs the shop's public address, ${url}, which must be reachable from the internet${stripe.mode() === "live" ? " over https" : ""}.`;
+    return "Couldn't reach Stripe. Try again in a minute.";
+  };
+  let existing;
+  try {
+    existing = stripe.findWebhook(url);
+  } catch (error) {
+    throw new BadRequestError(friendly(error));
+  }
+  if (existing) throw new BadRequestError(`Stripe already has a webhook for ${url}, and only Stripe can show its signing secret. Open it in Stripe, reveal the signing secret and paste it under "Set it up by hand". Or delete it in Stripe and press this button again.`);
+  let endpoint;
+  try {
+    endpoint = stripe.createWebhook(url);
+  } catch (error) {
+    throw new BadRequestError(friendly(error));
+  }
+  let record;
+  try {
+    record = $app.findFirstRecordByFilter("payment_keys", "id != ''");
+  } catch {
+    record = new Record($app.findCollectionByNameOrId("payment_keys"));
+  }
+  record.set("stripe_webhook_secret", endpoint.secret);
+  save($app, record);
+  audit.record($app, { actor, action: "stripe.webhook_added", target: `payment_keys/${record.id}`, detail: `Stripe webhook ${endpoint.id} added for ${url}; webhook secret ${stripe.mask(endpoint.secret)} saved` });
+}
+
 function saveSettings(body, actor) {
   const record = $app.findFirstRecordByFilter("settings", "id != ''");
   const currency = clean(body.currency, 3).toLowerCase();
@@ -411,4 +452,4 @@ function done(e, text, events) {
   if (text) e.response.header().set("HX-Trigger-After-Settle", triggerJson({ "admin-toast": text }));
 }
 
-module.exports = { refuse, done, slugify, explain, saveProduct, deleteProduct, addVariants, updateVariant, deleteVariant, addPhotos, changePhoto, saveCategory, deleteCategory, saveSettings };
+module.exports = { refuse, done, slugify, explain, saveProduct, deleteProduct, addVariants, updateVariant, deleteVariant, addPhotos, changePhoto, saveCategory, deleteCategory, saveSettings, setupWebhook };

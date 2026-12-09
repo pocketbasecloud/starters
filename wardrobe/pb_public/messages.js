@@ -60,7 +60,10 @@ export function fieldError(scope, name, message) {
   note.append(icon, text);
   const fields = group(input);
   if (input.type === "radio") (input.closest("label")?.parentElement || input.parentElement).after(note);
-  else (input.closest("label, td") || input.parentElement).append(note);
+  else (input.closest("label, td, [data-field]") || input.parentElement).append(note);
+  // A field inside a closed <details> (such as "Change or remove the key") opens so the message shows.
+  const fold = input.closest("details");
+  if (fold) fold.open = true;
   for (const field of fields) {
     field.setAttribute("aria-invalid", "true");
     field.setAttribute("aria-describedby", [field.getAttribute("aria-describedby"), note.id].filter(Boolean).join(" "));
