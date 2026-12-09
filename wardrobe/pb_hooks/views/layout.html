@@ -19,6 +19,7 @@
 <body>
   <div class="zen-provider site" data-paint="true" data-component-theme="brand-s1">
     <a class="skip" href="#main">Skip to content</a>
+    {{if .demo}}<div class="demo-bar" role="note"><strong>Demo store.</strong> Checkout takes no payment and nothing ships.</div>{{end}}
     {{if .store.shipping_note}}<div class="announce">{{.store.shipping_note}}</div>{{end}}
     <header class="header" id="header">
       <div class="wrap header-row">

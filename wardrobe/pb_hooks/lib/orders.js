@@ -16,7 +16,8 @@ function label(variant) {
 
 // Reserves stock and creates a pending order in one transaction, so two buyers
 // can never take the last shirt at the same time. Returns { order } or { shortages }.
-function createPending(lines, store) {
+// A demo order (see lib/demo.js) is flagged in the same transaction.
+function createPending(lines, store, options) {
   const settings = require(`${__hooks}/lib/settings.js`);
   let result = { order: null, shortages: [] };
   $app.runInTransaction((txApp) => {
@@ -51,6 +52,7 @@ function createPending(lines, store) {
     order.set("subtotal", subtotal);
     order.set("shipping", shipping);
     order.set("total", subtotal + shipping);
+    if (options && options.demo) order.set("demo", true);
     txApp.save(order);
 
     const items = txApp.findCollectionByNameOrId("order_items");
@@ -231,8 +233,13 @@ function abandon(orderId) {
   } catch {
     return;
   }
+  if (order.getString("status") !== "pending") return;
+  if (order.getBool("demo")) {
+    cancel(order.id, "demo", `Demo checkout for order ${number(order)} left from its back link; stock returned`);
+    return;
+  }
   const sessionId = order.getString("stripe_session");
-  if (order.getString("status") !== "pending" || !sessionId) return;
+  if (!sessionId) return;
   try {
     // Stripe only expires a session that is still open, so a paid order is never cancelled here.
     const stripe = require(`${__hooks}/lib/stripe.js`);
@@ -255,7 +262,8 @@ function reconcile() {
   for (const order of stale) {
     const sessionId = order.getString("stripe_session");
     if (!sessionId) {
-      cancel(order.id, "system", `Order ${number(order)} never reached Stripe; stock returned`);
+      const demo = order.getBool("demo");
+      cancel(order.id, demo ? "demo" : "system", demo ? `Demo checkout for order ${number(order)} expired; stock returned` : `Order ${number(order)} never reached Stripe; stock returned`);
       continue;
     }
     if (!stripe.configured()) continue;
@@ -303,7 +311,7 @@ function setStatus(orderId, status, actor) {
     let detail = `Order ${number(order)}: ${previous} → ${status}`;
     if (status === "cancelled" && previous === "paid") {
       releaseStock(txApp, order);
-      detail += "; stock returned. Refund the payment in Stripe.";
+      detail += order.getBool("demo") ? "; stock returned. A demo order took no money, so there is nothing to refund." : "; stock returned. Refund the payment in Stripe.";
     }
     audit.record(txApp, { actor, action: `order.${status}`, target: `orders/${order.id}`, detail });
   });

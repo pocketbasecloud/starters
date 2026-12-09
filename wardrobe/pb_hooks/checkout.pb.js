@@ -81,10 +81,15 @@ routerAdd("POST", "/checkout", (e) => {
   if (lines.length === 0) return http.refuse(e, 422, "Your cart is empty.");
 
   const store = settings.current();
-  const reserved = orders.createPending(lines, store);
+  const demo = require(`${__hooks}/lib/demo.js`).active();
+  const reserved = orders.createPending(lines, store, { demo });
   if (reserved.shortages.length > 0) return http.refuse(e, 422, `${reserved.shortages.join(". ")}. Update your cart and try again.`);
   if (!reserved.order) return http.refuse(e, 422, "Your cart is empty.");
   const order = reserved.order;
+  if (demo) {
+    e.response.header().set("HX-Redirect", `/demo/pay/${order.id}`);
+    return e.html(200, "");
+  }
 
   const origin = require(`${__hooks}/lib/origin.js`).siteOrigin(e);
   const params = {
@@ -131,6 +136,47 @@ routerAdd("POST", "/checkout", (e) => {
   order.set("stripe_session", String(session.id).slice(0, 255));
   $app.save(order);
   e.response.header().set("HX-Redirect", session.url);
+  return e.html(200, "");
+});
+
+// Demo mode's stand-in for Stripe Checkout (see lib/demo.js): it takes no money.
+routerAdd("GET", "/demo/pay/{order}", (e) => {
+  const demo = require(`${__hooks}/lib/demo.js`);
+  if (!demo.active()) throw new NotFoundError("Demo checkout is off");
+  const views = require(`${__hooks}/views.js`);
+  const order = demo.find(e.request.pathValue("order"));
+  if (!order) return e.html(404, views.demoEnded(e, "Checkout not found", "This demo checkout doesn't exist."));
+  const status = order.getString("status");
+  if (status === "paid" || status === "fulfilled") return e.redirect(303, `/thanks?order=${order.id}`);
+  if (status === "pending" && demo.expired(order)) demo.end(order, "expired");
+  if (status !== "pending" || demo.expired(order)) return e.html(200, views.demoEnded(e, "This checkout has ended", "No payment was taken, and the items went back on the shelf."));
+  return e.html(200, views.demoCheckout(e, order));
+});
+
+routerAdd("POST", "/demo/pay/{order}", (e) => {
+  const demo = require(`${__hooks}/lib/demo.js`);
+  if (!demo.active()) throw new NotFoundError("Demo checkout is off");
+  const http = require(`${__hooks}/lib/http.js`);
+  const settings = require(`${__hooks}/lib/settings.js`);
+  const body = e.requestInfo().body;
+  const slot = "#pay-error";
+  if (http.isBot(body)) return e.html(200, "");
+  const order = demo.find(e.request.pathValue("order"));
+  if (!order) return http.refuse(e, 422, "This demo checkout doesn't exist.", slot);
+  const page = `/demo/pay/${order.id}`;
+  // Paid, cancelled or out of time: the checkout page says which.
+  if (order.getString("status") !== "pending" || demo.expired(order)) {
+    e.response.header().set("HX-Redirect", page);
+    return e.html(200, "");
+  }
+  if (String(body.action || "") === "decline") {
+    return http.refuse(e, 422, "Card declined. This button always fails, the way a real card sometimes does. Nothing was charged and your items are still held: pay to finish, or go back to your cart.", slot);
+  }
+  const store = settings.current();
+  const read = demo.buyerFrom(body, store.ship_countries);
+  if (read.problem) return http.refuse(e, 422, read.problem, slot);
+  demo.pay(order.id, read.buyer, store.ship_countries);
+  e.response.header().set("HX-Redirect", `/thanks?order=${order.id}`);
   return e.html(200, "");
 });
 
