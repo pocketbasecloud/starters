@@ -57,6 +57,26 @@ in at `/staff` to see paid orders and mark them fulfilled or cancelled, and to
 restock sizes and colours that are running low (at or below `low_stock` in
 `settings`). Every change is written to `audit_log` with who made it.
 
+## Run a public demo
+
+To let anyone try the whole purchase on a shared instance:
+
+- Use Stripe test keys only (`sk_test_…`, and a webhook made in test mode).
+  Checkout then says *Test mode*: buyers pay with `4242 4242 4242 4242`, any
+  future date and any CVC, and `4000 0000 0000 0002` is declined. No money
+  moves.
+- Say so in the bar at the top of every page: `shipping_note` in `settings`,
+  for example *Demo store: pay with test card 4242 4242 4242 4242, any future
+  date and CVC. No real money is taken.*
+- Raise `stock` on the variants, so early visitors don't sell a size out for
+  everyone after them. A paid test order keeps its stock, as a real one would.
+- Turn off mail in *Settings → Mail* (PocketBase Cloud turns its own mail on
+  for a new instance). Otherwise anyone could type someone else's address at
+  checkout and a receipt would go there. The thanks page still shows the
+  order.
+- Don't give visitors a staff login: `/staff` shows every buyer's email and
+  shipping address.
+
 ## Where things are
 
 | File | What it does |
