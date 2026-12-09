@@ -25,6 +25,7 @@ const PARTIALS = [
   "partials/cart-drawer.html",
   "partials/free-shipping.html",
   "partials/newsletter.html",
+  "partials/promises.html",
   "icons.html",
 ];
 const LIMIT = 60;
@@ -217,15 +218,34 @@ function cartState(e, current) {
   return { enabled: ways.stripe || ways.cod || ways.demo, page: ways.cod, count: lines.reduce((sum, line) => sum + line.quantity, 0) };
 }
 
+// What the home and product pages promise a buyer: the store's shipping note, returns, and how
+// they can pay. Only ways this shop takes orders right now are named, and the returns line gives
+// way when the note already speaks of returns.
+function promises(store, ways) {
+  const note = String(store.shipping_note || "").trim();
+  const list = [];
+  if (note) list.push({ icon: "truck", text: note });
+  if (/return/i.test(note)) list.push({ icon: "clock", text: "Orders leave within two business days" });
+  else list.push({ icon: "return", text: "Free returns within 30 days", href: "/policies/returns" });
+  const card = ways.stripe || ways.demo;
+  if (card && ways.cod) list.push({ icon: "lock", text: "Pay by card with Stripe, or cash on delivery" });
+  else if (card) list.push({ icon: "lock", text: "Secure checkout with Stripe. We never see your card." });
+  else if (ways.cod) list.push({ icon: "lock", text: "Pay in cash when your order arrives" });
+  return list;
+}
+
 function page(e, name, meta, data) {
+  const store = settings.current();
+  const ways = http.payments();
   return render(["layout.html", `pages/${name}.html`, ...PARTIALS], {
     ...data,
     meta: { description: "", image: "", ...meta },
     site: siteName(),
     year: new Date().getFullYear(),
-    store: settings.current(),
+    store,
     demo: demo.active(),
-    payments: http.payments(),
+    payments: ways,
+    promises: promises(store, ways),
     cart: cartState(e, data.cartLines),
     nav: navCategories(),
     query: meta.query || "",
@@ -498,14 +518,14 @@ const POLICIES = {
     ],
   }),
   "size-guide": () => ({ heading: "Size guide", sizeGuide: true, paragraphs: ["Measurements are body measurements in centimetres. Between sizes? Size up for a relaxed fit."] }),
-  privacy: () => ({
+  privacy: (store, ways) => ({
     heading: "Privacy",
     paragraphs: [
       "We keep only what we need to ship your order: your name, email and shipping address.",
-      "Card payments are handled by Stripe. Your card details never reach this shop.",
-      "For cash on delivery we also keep your phone number, so the courier can reach you.",
+      ways.stripe || ways.demo ? "Card payments are handled by Stripe. Your card details never reach this shop." : "",
+      ways.cod ? "For cash on delivery we also keep your phone number, so the courier can reach you." : "",
       "The newsletter is only for people who sign up. Ask us and we take your email off the list.",
-    ],
+    ].filter(Boolean),
   }),
 };
 
@@ -636,12 +656,13 @@ module.exports = {
   policy(e, slug) {
     const build = POLICIES[slug];
     if (!build) return null;
-    const policy = build(settings.current());
+    const policy = build(settings.current(), http.payments());
     return page(e, "policy", { title: `${policy.heading} · ${siteName()}` }, { policy });
   },
 
-  newsletter(state) {
-    return fragment("newsletter", { state });
+  // `typed`: what the buyer typed, shown again when it isn't a valid address.
+  newsletter(state, typed) {
+    return fragment("newsletter", { state, typed: typed || "" });
   },
 
   error(text) {
@@ -700,8 +721,12 @@ module.exports = {
     return page(e, "message", { title: `${heading} · ${siteName()}` }, { heading, text });
   },
 
-  notFound(e) {
-    return page(e, "message", { title: `Not found · ${siteName()}` }, { heading: "Product not found", text: "It may be sold out or no longer available." });
+  // `what`: "product" for a product that is gone; anything else is a page that doesn't exist.
+  notFound(e, what) {
+    const text = what === "product"
+      ? { heading: "This product isn't available", text: "It may be sold out or no longer in the shop. Have a look at what's new instead." }
+      : { heading: "Page not found", text: "The link may be old or mistyped. Search above, or have a look at what's new." };
+    return page(e, "message", { title: `Not found · ${siteName()}` }, { ...text, notFound: true });
   },
 
   staffPage(e) {

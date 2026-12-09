@@ -1,4 +1,4 @@
 {{with .basket.freeShipping}}<div class="ship-meter">
   <p>{{if .reached}}{{template "icon-check-circle"}}<span>You've got <strong>free shipping</strong>.</span>{{else}}<span>You're <strong>{{.remaining}}</strong> away from free shipping.</span>{{end}}</p>
-  <div class="ship-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{.percent}}"><span style="width: {{.percent}}%"></span></div>
+  <div class="ship-bar" role="progressbar" aria-label="Progress to free shipping" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{.percent}}"><span style="width: {{.percent}}%"></span></div>
 </div>{{end}}

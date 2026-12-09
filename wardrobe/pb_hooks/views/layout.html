@@ -42,9 +42,9 @@
     <main id="main">{{block "content" .}}{{end}}</main>
     {{if .cart.enabled}}
     <div class="drawer-scrim" data-close-cart hidden></div>
-    <aside class="drawer" id="cart-drawer" aria-label="Cart" aria-hidden="true" tabindex="-1">
+    <div class="drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true" tabindex="-1">
       <div id="drawer-body" hx-get="/cart/drawer" hx-trigger="cart-open from:body, cart-refresh from:body" hx-swap="innerHTML"></div>
-    </aside>
+    </div>
     {{end}}
     <footer class="footer">
       <div class="wrap footer-grid">
@@ -68,10 +68,11 @@
       </div>
       <div class="wrap footer-bottom">
         <span>© {{.year}} {{.site}}</span>
-        <span class="pay-methods" aria-label="Payment methods">{{if or .payments.stripe .payments.demo}}<span>Visa</span><span>Mastercard</span><span>Amex</span><span>Apple Pay</span><span>Google Pay</span>{{end}}{{if .payments.cod}}<span>Cash on delivery</span>{{end}}</span>
+        {{if or .payments.stripe .payments.demo .payments.cod}}<ul class="pay-methods" aria-label="Payment methods">{{if or .payments.stripe .payments.demo}}<li>Visa</li><li>Mastercard</li><li>Amex</li><li>Apple Pay</li><li>Google Pay</li>{{end}}{{if .payments.cod}}<li>Cash on delivery</li>{{end}}</ul>{{end}}
         {{if or .payments.stripe .payments.demo}}<span>{{template "icon-lock"}} Secure checkout by Stripe</span>{{end}}
       </div>
     </footer>
   </div>
+  <div id="shop-status" class="zen-visually-hidden" role="status" aria-live="polite"></div>
 </body>
 </html>

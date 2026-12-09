@@ -4,26 +4,26 @@
     <fieldset class="chips" aria-label="Categories">
       <legend class="zen-visually-hidden">Category</legend>
       {{range .chips}}
-      <label class="chip"><input class="zen-visually-hidden" type="radio" name="category" value="{{.slug}}" {{if .selected}}checked{{end}}>{{.name}}</label>
+      <label class="chip"><input class="zen-visually-hidden" type="radio" id="chip-{{if .slug}}{{.slug}}{{else}}all{{end}}" name="category" value="{{.slug}}" {{if .selected}}checked{{end}}>{{.name}}</label>
       {{end}}
     </fieldset>
     <details class="filter-drawer" open>
       <summary class="filter-toggle">{{template "icon-sliders"}}<span>Filter and sort</span></summary>
       <div class="filter-selects">
         <label class="select"><span>Size</span>
-          <select name="size">
+          <select name="size" id="filter-size">
             <option value="">All</option>
             {{range .sizes}}<option value="{{.value}}" {{if .selected}}selected{{end}}>{{.value}}</option>{{end}}
           </select>
         </label>
         <label class="select"><span>Colour</span>
-          <select name="color">
+          <select name="color" id="filter-color">
             <option value="">All</option>
             {{range .colors}}<option value="{{.name}}" {{if .selected}}selected{{end}}>{{.name}}</option>{{end}}
           </select>
         </label>
         <label class="select"><span>Sort by</span>
-          <select name="sort">
+          <select name="sort" id="filter-sort">
             {{range .sorts}}<option value="{{.value}}" {{if .selected}}selected{{end}}>{{.label}}</option>{{end}}
           </select>
         </label>
@@ -31,19 +31,21 @@
       </div>
     </details>
   </form>
-  <p class="result-count">{{.count}} {{if eq .count 1}}product{{else}}products{{end}}{{if .filtered}} · <a href="{{.clearHref}}">Clear filters</a>{{end}}</p>
+  <p class="result-count" data-result-count>{{.count}} {{if eq .count 1}}product{{else}}products{{end}}{{if .filtered}} · <a href="{{.clearHref}}">Clear filters</a>{{end}}</p>
   {{if .products}}
   <ul class="products">{{range .products}}{{template "product-card.html" .}}{{end}}</ul>
   {{else}}
   <section class="empty">
     {{if .filtered}}
-    <h3>Nothing in stock in that size and colour</h3>
-    <p><a href="{{.clearHref}}">Clear size and colour</a></p>
+    <h2>Nothing in stock in that size and colour</h2>
+    <p>Try another size or colour, or clear them to see everything here.</p>
+    <a class="btn btn-dark" href="{{.clearHref}}">Clear size and colour</a>
     {{else if .q}}
-    <h3>No products match “{{.q}}”</h3>
-    <p>Check the spelling or <a href="/#shop">browse everything</a>.</p>
+    <h2>No products match “{{.q}}”</h2>
+    <p>Check the spelling or try a shorter word.</p>
+    <a class="btn btn-dark" href="/#shop">Browse everything</a>
     {{else}}
-    <h3>Nothing here yet</h3>
+    <h2>Nothing here yet</h2>
     <p>Add products and their variants in your PocketBase and tick <strong>active</strong>.</p>
     {{end}}
   </section>

@@ -31,6 +31,11 @@ a clothing shop. Read this before changing it.
 - A refusal about one field names it (`invalid(field, …)` in `lib/admin.js`, `{ problem, field }` from `lib/buyer.js`)
   so the page shows the message under that field (`fieldError` in `pb_public/messages.js`).
 - Copy a list PocketBase returns (`[...records]`) before sorting or reversing it.
+- The cart drawer is a modal dialog: `shop.js` makes the rest of the page `inert` while it is open and puts focus back on
+  what opened it. Cart buttons have ids (`drawer-plus-{variant}`…) so htmx refocuses them after a swap; keep the ids.
+- htmx reports a request whose element was swapped out from an ancestor still on the page; read the element that made
+  it from `event.detail.requestConfig.elt`, not `event.detail.elt`.
+- Text on the shop that names a way to pay comes from `http.payments()`; don't hard-code Stripe in a template.
 
 ## Changing a running app
 

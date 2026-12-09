@@ -1,4 +1,4 @@
-<form id="picker" class="picker" hx-post="/cart/items" hx-target="#add-result" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]">
+<form id="picker" class="picker" novalidate data-check hx-post="/cart/items" hx-target="#add-result" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]">
   {{template "honeypot.html"}}
   {{if .color}}
   <fieldset class="option">
@@ -6,7 +6,7 @@
     <div class="swatches">
       {{range .colors}}
       <a class="swatch{{if .soldOut}} is-out{{end}}" href="{{.href}}" style="--swatch: {{.hex}}" title="{{.name}}{{if .soldOut}} (sold out){{end}}" {{if .selected}}aria-current="true"{{end}}
-        hx-get="{{.pickerHref}}" hx-target="#picker" hx-swap="outerHTML" hx-push-url="{{.href}}" hx-disabled-elt="this"><span class="zen-visually-hidden">{{.name}}</span></a>
+        hx-get="{{.pickerHref}}" hx-target="#picker" hx-swap="outerHTML" hx-push-url="{{.href}}" hx-disabled-elt="this"><span class="zen-visually-hidden">{{.name}}{{if .soldOut}} (sold out){{end}}</span></a>
       {{end}}
     </div>
   </fieldset>
@@ -15,8 +15,8 @@
     <div class="sizes">
       {{range .sizes}}
       <label class="size{{if .soldOut}} is-out{{end}}">
-        <input class="zen-visually-hidden" type="radio" name="variant" value="{{.id}}" required {{if .soldOut}}disabled{{end}} {{if .checked}}checked{{end}}>
-        <span>{{.size}}</span>
+        <input class="zen-visually-hidden" type="radio" name="variant" value="{{.id}}" required data-error="Choose a size." {{if .soldOut}}disabled{{end}} {{if .checked}}checked{{end}}>
+        <span>{{.size}}</span>{{if .soldOut}}<span class="zen-visually-hidden"> (sold out)</span>{{end}}
       </label>
       {{end}}
     </div>
@@ -31,7 +31,7 @@
       <input type="number" name="quantity" value="1" min="1" max="{{.maxQuantity}}" inputmode="numeric" aria-label="Quantity">
       <button type="button" class="qty-btn" data-step="1" aria-label="Increase quantity">{{template "icon-plus"}}</button>
     </div>
-    <button type="submit" class="btn btn-dark btn-block add-to-cart" {{if or (not .color) .color.soldOut}}disabled{{end}}>Add to cart</button>
+    <button type="submit" class="btn btn-dark btn-block add-to-cart" data-busy="Adding…" {{if or (not .color) .color.soldOut}}disabled{{end}}>Add to cart</button>
   </div>
   {{else}}
   <button type="button" class="btn btn-block" disabled>Not on sale yet</button>

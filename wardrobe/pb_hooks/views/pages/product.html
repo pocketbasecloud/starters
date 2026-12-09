@@ -1,5 +1,5 @@
 {{define "content"}}
-{{$store := .store}}{{$picker := .picker}}{{$note := .shippingNote}}
+{{$store := .store}}{{$picker := .picker}}{{$note := .shippingNote}}{{$promises := .promises}}
 {{with .product}}
 <div class="wrap product-page">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span>{{if .category}}<a href="/?category={{.categorySlug}}#shop">{{.category}}</a><span aria-hidden="true">/</span>{{end}}<span aria-current="page">{{.name}}</span></nav>
@@ -9,17 +9,13 @@
       {{if .category}}<span class="eyebrow">{{.category}}</span>{{end}}
       <h1 class="pdp-title">{{.name}}</h1>
       <p class="pdp-price">
-        <span class="{{if .compareAt}}sale-price{{end}}">{{.price}}</span>
-        {{if .compareAt}}<s>{{.compareAt}}</s><span class="badge badge-sale">Save {{.discount}}%</span>{{end}}
+        <span class="{{if .compareAt}}sale-price{{end}}">{{if .compareAt}}<span class="zen-visually-hidden">Now </span>{{end}}{{.price}}</span>
+        {{if .compareAt}}<s><span class="zen-visually-hidden">Was </span>{{.compareAt}}</s><span class="badge badge-sale">Save {{.discount}}%</span>{{end}}
       </p>
       <p class="pdp-tax">Taxes included where applicable. Shipping calculated at checkout.</p>
       {{if .summary}}<p class="pdp-summary">{{.summary}}</p>{{end}}
       {{template "picker.html" $picker}}
-      <ul class="pdp-perks">
-        {{if $note}}<li>{{template "icon-truck"}}<span>{{$note}}</span></li>{{end}}
-        <li>{{template "icon-return"}}<span>Free returns within 30 days</span></li>
-        <li>{{template "icon-lock"}}<span>Checkout on Stripe. We never see your card.</span></li>
-      </ul>
+      {{if $promises}}<ul class="pdp-perks">{{template "promises.html" $promises}}</ul>{{end}}
       <div class="accordion">
         <details open><summary>Description{{template "icon-chevron-down"}}</summary><div class="prose">{{raw .description}}</div></details>
         {{if .details}}<details><summary>Fit, fabric and care{{template "icon-chevron-down"}}</summary><div class="prose">{{raw .details}}</div></details>{{end}}

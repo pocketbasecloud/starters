@@ -1,0 +1,1 @@
+{{range .}}<li>{{if eq .icon "truck"}}{{template "icon-truck"}}{{else if eq .icon "return"}}{{template "icon-return"}}{{else if eq .icon "clock"}}{{template "icon-clock"}}{{else}}{{template "icon-lock"}}{{end}}<span>{{if .href}}<a href="{{.href}}">{{.text}}</a>{{else}}{{.text}}{{end}}</span></li>{{end}}

@@ -16,11 +16,7 @@
     </div>
   </div>
 </section>
-<ul class="wrap trust">
-  {{if .store.shipping_note}}<li>{{template "icon-truck"}}<span>{{.store.shipping_note}}</span></li>{{end}}
-  <li>{{template "icon-return"}}<span>Easy returns within 30 days</span></li>
-  <li>{{template "icon-lock"}}<span>Secure checkout with Stripe</span></li>
-</ul>
+{{if .promises}}<ul class="wrap trust">{{template "promises.html" .promises}}</ul>{{end}}
 {{if .tiles}}
 <section class="wrap section">
   <div class="section-head"><h2 class="section-title">Shop by category</h2></div>

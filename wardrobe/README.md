@@ -154,7 +154,7 @@ Buyers pay with `4242 4242 4242 4242`, any future date and any CVC, and
 
 | File | What it does |
 | --- | --- |
-| `pb_hooks/store.pb.js` | Shop pages: `/`, `/shop/catalog`, `/products/{slug}`, `/policies/{slug}`, `/thanks`, and `/newsletter` |
+| `pb_hooks/store.pb.js` | Shop pages: `/`, `/shop/catalog`, `/products/{slug}`, `/policies/{slug}`, `/thanks`, `/newsletter`, and the shop's "not found" page for addresses that don't exist |
 | `pb_hooks/checkout.pb.js` | Cart and cart drawer, the checkout page and `/checkout`, `/stripe/webhook`, the demo checkout `/demo/pay/{order}` and the reconcile cron |
 | `pb_hooks/staff.pb.js` | `/staff` orders and stock; its data routes need a staff token |
 | `pb_hooks/admin.pb.js` | `/admin`: the sign-in page, then views and changes that need a superuser token |
@@ -163,9 +163,13 @@ Buyers pay with `4242 4242 4242 4242`, any future date and any CVC, and
 | `pb_hooks/lib/` | Cart cookie, Stripe calls and signature check, demo mode, buyer details, orders, admin changes, settings, sizes, mail, audit log |
 | `pb_hooks/views/` | Templates: `pages/`, `partials/`, `emails/`, `admin/` and the layout |
 | `pb_public/style.css` | Layout and look of the shop and `/staff` |
+| `pb_public/shop.js` | The cart drawer, filters, the size check before *Add to cart*, and what is read out to screen readers |
 | `pb_public/admin.js`, `admin.css` | Sign-in, page changes and look of `/admin` |
 
 The shipping, returns, size guide and privacy pages are written from your
-`settings`; edit their wording in `pb_hooks/views.js`.
+`settings`; edit their wording in `pb_hooks/views.js`. So are the three
+promises under the home hero and next to *Add to cart* (`promises` in
+`views.js`): your shipping note, returns, and the ways to pay that are on
+right now, so they never mention Stripe while only cash on delivery is on.
 
 `STRIPE_API_URL` is only for tests: it points the starter at a fake Stripe.
