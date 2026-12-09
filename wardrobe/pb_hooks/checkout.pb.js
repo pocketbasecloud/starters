@@ -220,7 +220,7 @@ routerAdd("POST", "/stripe/webhook", (e) => {
   const orders = require(`${__hooks}/lib/orders.js`);
   const stripe = require(`${__hooks}/lib/stripe.js`);
   const raw = toString(e.request.body);
-  const event = stripe.verifiedEvent(raw, e.request.header.get("Stripe-Signature"), $os.getenv("STRIPE_WEBHOOK_SECRET"));
+  const event = stripe.verifiedEvent(raw, e.request.header.get("Stripe-Signature"), stripe.webhookSecret());
   if (!event) return e.json(400, { message: "Invalid signature" });
   const result = orders.applyStripeEvent(event);
   if (result.outcome === "paid") {

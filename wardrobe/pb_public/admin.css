@@ -241,7 +241,13 @@
 .country-grid .check input { margin: 0; }
 .setting-switch:has(input:disabled) { background: var(--zen-color-background-neutral-subtle, #f7f7f5); }
 .setting-switch .zen-badge { vertical-align: 1px; margin-left: 6px; }
-.webhook-box { display: grid; gap: 10px; margin-top: -4px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.stripe-box { display: grid; gap: 12px; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; min-width: 0; }
+.stripe-box > legend { padding: 0 6px; margin-left: -6px; font-size: 0.875rem; font-weight: 500; }
+.key-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font-size: 0.8125rem; font-weight: 500; }
+.key-state { display: inline-flex; align-items: center; gap: 8px; font-weight: 400; }
+.key-row code, .key-saved code, .stripe-box .check code { font-size: 0.75rem; }
+.key-saved { margin-left: 6px; font-weight: 400; color: var(--muted); }
+.stripe-box .check { font-size: 0.8125rem; }
 .webhook-status { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 0.8125rem; line-height: 1.5; }
 .webhook-status svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
 .webhook-status.is-on svg { color: var(--zen-color-content-positive-base, #1e7f5c); }

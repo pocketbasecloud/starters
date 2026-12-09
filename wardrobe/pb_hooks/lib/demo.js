@@ -1,4 +1,4 @@
-// Demo mode: with no way to pay set up (no STRIPE_SECRET_KEY and cash on delivery off)
+// Demo mode: with no way to pay set up (no Stripe key, on the server or in /admin, and cash on delivery off)
 // the shop still sells, through a checkout page of its own that takes no money, so anyone
 // can try the whole purchase. Its orders are flagged `demo`, send no email, and the mode
 // ends as soon as a Stripe key is set or cash on delivery is turned on.

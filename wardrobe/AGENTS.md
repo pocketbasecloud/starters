@@ -21,10 +21,15 @@ a clothing shop. Read this before changing it.
 ## Rules that keep it safe
 
 - Prices always come from the database, never the cart cookie or the request. Only the signed Stripe webhook (or the reconcile cron asking Stripe) marks an order paid.
-  The one exception is demo mode (`lib/demo.js`), which is on only while `STRIPE_SECRET_KEY` is unset and cash on delivery is off: its own checkout marks an order paid, the order is flagged `demo`, and it never gets an email. Never let demo mode run when a key is set.
+  The one exception is demo mode (`lib/demo.js`), which is on only while no Stripe secret key is set (environment or admin) and cash on delivery is off: its own checkout marks an order paid, the order is flagged `demo`, and it never gets an email. Never let demo mode run when a key is set.
 - Buyers can pay by card only while `http.payments().stripe` is true: a key is set and the owner hasn't turned card off
   (`settings.stripe_off`). The webhook and the reconcile cron check `stripe.configured()` instead, so card orders already
-  started still settle after the switch goes off. Keys live only in environment variables, never in a form or a record.
+  started still settle after the switch goes off.
+- Read Stripe keys only through `lib/stripe.js` (`secretKey()`, `webhookSecret()`, `keys()`): the environment variables
+  `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` win, otherwise the key the owner saved in `/admin` → Settings is used.
+  Saved keys live only in `payment_keys` (all rules null, key fields `hidden`); never copy them into `settings`, which
+  is public, or into a view, log, audit entry or error message: show `stripe.mask(key)` instead. A new secret key is
+  checked with Stripe (`stripe.checkKey`) before it is saved.
 - A cash-on-delivery order (`payment = "cod"`) is created only by the shop's checkout while `settings.cod` is on, as `confirmed`, never `paid`.
   `POST /checkout` checks the cash limits and countries again (`settings.codFor`, `settings.codCountries`), and the
   order stores the fee it charged (`cod_fee`, already in `total`).
@@ -35,6 +40,8 @@ a clothing shop. Read this before changing it.
   text in `/admin` and stored as HTML made by `lib/prose.js` (which escapes it); keep that round trip lossless.
 - A refusal about one field names it (`invalid(field, …)` in `lib/admin.js`, `{ problem, field }` from `lib/buyer.js`)
   so the page shows the message under that field (`fieldError` in `pb_public/messages.js`).
+- Build htmx trigger headers (`HX-Trigger…`) with `http.triggerJson`, never plain `JSON.stringify`: browsers read headers
+  as Latin-1, so an arrow, `€` or an accented name would arrive garbled.
 - Copy a list PocketBase returns (`[...records]`) before sorting or reversing it.
 - The cart drawer is a modal dialog: `shop.js` makes the rest of the page `inert` while it is open and puts focus back on
   what opened it. Cart buttons have ids (`drawer-plus-{variant}`…) so htmx refocuses them after a swap; keep the ids.

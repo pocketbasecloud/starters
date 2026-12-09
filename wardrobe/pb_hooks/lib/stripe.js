@@ -1,7 +1,68 @@
 const TOLERANCE_SECONDS = 300;
 
+// Keys come from the server's environment first (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET), then
+// from what the owner saved in /admin → Settings (the payment_keys collection, superusers only).
+// Never log a key or send one to a page: show mask() instead.
+const ENV = { secret: "STRIPE_SECRET_KEY", webhook: "STRIPE_WEBHOOK_SECRET" };
+const FIELDS = { secret: "stripe_secret_key", webhook: "stripe_webhook_secret" };
+
+function savedKeys() {
+  try {
+    return $app.findFirstRecordByFilter("payment_keys", "id != ''");
+  } catch {
+    return null;
+  }
+}
+
+// { value, from: "env" | "admin" | "", saved }: `saved` is what /admin holds, even when the server's wins.
+function source(name) {
+  const record = savedKeys();
+  const saved = record ? record.getString(FIELDS[name]) : "";
+  const env = $os.getenv(ENV[name]);
+  if (env) return { value: env, from: "env", saved };
+  return { value: saved, from: saved ? "admin" : "", saved };
+}
+
+function keys() {
+  return { secret: source("secret"), webhook: source("webhook") };
+}
+
 function secretKey() {
-  return $os.getenv("STRIPE_SECRET_KEY");
+  return source("secret").value;
+}
+
+function webhookSecret() {
+  return source("webhook").value;
+}
+
+// "test" or "live" for the key in use, "" without one.
+function mode() {
+  const key = secretKey();
+  return !key ? "" : /_test_/.test(key) ? "test" : "live";
+}
+
+// "sk_test_…4242": enough to tell keys apart, never enough to use one.
+function mask(value) {
+  if (!value) return "";
+  const prefix = (/^(?:sk|rk)_(?:test|live)_|^whsec_/.exec(value) || [""])[0];
+  return `${prefix}…${value.slice(-4)}`;
+}
+
+const SECRET_KEY = /^(sk|rk)_(test|live)_[A-Za-z0-9]{8,}$/;
+const WEBHOOK_SECRET = /^whsec_\S{8,}$/;
+
+// Asks Stripe whether it takes `key`: "ok", "rejected" (wrong or revoked key) or "unreachable".
+// A restricted key without balance access still authenticates, so only a 401 is a wrong key.
+function checkKey(key) {
+  let response;
+  try {
+    response = $http.send({ url: `${apiUrl()}/v1/balance`, method: "GET", headers: { "Authorization": `Bearer ${key}` }, timeout: 15 });
+  } catch {
+    return "unreachable";
+  }
+  if (response.statusCode === 401) return "rejected";
+  if (response.statusCode >= 500 || response.statusCode === 0) return "unreachable";
+  return "ok";
 }
 
 function apiUrl() {
@@ -76,4 +137,4 @@ function verifiedEvent(raw, header, secret) {
   }
 }
 
-module.exports = { configured, createCheckoutSession, getSession, expireSession, verifiedEvent };
+module.exports = { configured, keys, secretKey, webhookSecret, mode, mask, checkKey, SECRET_KEY, WEBHOOK_SECRET, createCheckoutSession, getSession, expireSession, verifiedEvent };

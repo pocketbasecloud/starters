@@ -67,19 +67,26 @@ function delta(now, before) {
   return { text: `${change > 0 ? "+" : ""}${change}% vs the 30 days before`, up: change > 0, down: change < 0 };
 }
 
-// How the shop takes money, for the admin: `key` says STRIPE_SECRET_KEY is set (the Card
-// switch only works then) and `cardOff` that the owner turned card checkout off anyway.
+// How the shop takes money, for the admin: `key` says a Stripe secret key is set, on the server
+// or in /admin (the Card switch only works then), and `cardOff` that the owner turned card
+// checkout off anyway. `secret` and `hook` say where each key comes from ("env", "admin" or "")
+// and show it masked; a key is never sent to the page in full.
 // `origin` (the site's address) gives the webhook address to paste into Stripe.
 function payments(origin) {
   const ways = http.payments();
-  const key = require(`${__hooks}/lib/stripe.js`).configured();
+  const stripe = require(`${__hooks}/lib/stripe.js`);
+  const keys = stripe.keys();
+  const key = keys.secret.value !== "";
   const smtp = $app.settings().smtp;
+  const describe = (found) => ({ from: found.from, mask: stripe.mask(found.value), saved: stripe.mask(found.saved), env: found.from === "env" });
   return {
     ...ways,
     key,
+    secret: describe(keys.secret),
+    hook: describe(keys.webhook),
     cardOff: key && !ways.stripe,
-    stripeMode: !key ? "" : /_test_/.test($os.getenv("STRIPE_SECRET_KEY")) ? "test" : "live",
-    webhook: $os.getenv("STRIPE_WEBHOOK_SECRET") !== "",
+    stripeMode: stripe.mode(),
+    webhook: keys.webhook.value !== "",
     webhookUrl: origin ? `${origin}/stripe/webhook` : "",
     demoOff: String($os.getenv("DEMO_CHECKOUT") || "").toLowerCase() === "off",
     mail: smtp.enabled ? smtp.host : "",
@@ -249,7 +256,7 @@ function orderView(order) {
       collectedOn: data.collected ? when(order, "collected") : "",
       statuses: orders.statusesFor(order).map((value) => ({ value, label: STATUS_LABELS[value], selected: value === status })),
       canChange: status !== "pending" && status !== "cancelled",
-      stripeUrl: intent && !data.demo ? `https://dashboard.stripe.com/${/_test_/.test($os.getenv("STRIPE_SECRET_KEY")) ? "test/" : ""}payments/${encodeURIComponent(intent)}` : "",
+      stripeUrl: intent && !data.demo ? `https://dashboard.stripe.com/${require(`${__hooks}/lib/stripe.js`).mode() === "test" ? "test/" : ""}payments/${encodeURIComponent(intent)}` : "",
     },
     history: history(`orders/${order.id}`),
   };

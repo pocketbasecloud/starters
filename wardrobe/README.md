@@ -21,10 +21,11 @@ Sign in at `/admin` with your PocketBase superuser email and password. Steps
 3. **Sizes, colours and stock**: on a product, add each colour with its sizes
    and stock, then its photos, so the gallery switches when a buyer picks that
    colour.
-4. **Checkout**: add the two Stripe keys below, turn on
+4. **Checkout**: add your two [Stripe keys](#checkout), turn on
    [cash on delivery](#cash-on-delivery), or both. Until one of them is on the
-   shop runs in demo mode, so you can try a purchase straight away. Both
-   switches, and the cash options, are in `/admin` → *Settings* → *Payments*.
+   shop runs in demo mode, so you can try a purchase straight away. The keys,
+   both switches and the cash options are in `/admin` → *Settings* →
+   *Payments*.
 5. **Sample photos**: the bundled photos are from Unsplash (see
    `pb_public/samples/CREDITS.md`). Replace them with your own before launch,
    then delete `pb_hooks/samples.pb.js`, `pb_hooks/lib/samples.js` and
@@ -32,16 +33,19 @@ Sign in at `/admin` with your PocketBase superuser email and password. Steps
 
 ## Checkout
 
-Set these environment variables on the PocketBase instance, then redeploy:
+Card payments need two keys from Stripe. Paste them in `/admin` → *Settings* →
+*Payments* → *Stripe keys* and save, or set them as environment variables on
+the PocketBase instance and redeploy. A key set on the server wins over one
+saved in the admin (see [where the keys are kept](#where-the-keys-are-kept)).
 
-| Variable | Where to find it |
-| --- | --- |
-| `STRIPE_SECRET_KEY` | Stripe → Developers → API keys (`sk_live_…` or `sk_test_…`) |
-| `STRIPE_WEBHOOK_SECRET` | Stripe → Developers → Webhooks → add a destination `https://<your site>/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`; copy its signing secret (`whsec_…`) |
+| Key | Variable | Where to find it |
+| --- | --- | --- |
+| Secret key | `STRIPE_SECRET_KEY` | Stripe → Developers → API keys (`sk_live_…` or `sk_test_…`) |
+| Webhook signing secret | `STRIPE_WEBHOOK_SECRET` | Stripe → Developers → Webhooks → add a destination `https://<your site>/stripe/webhook` (the admin shows this address with a **Copy** button) with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`; copy its signing secret (`whsec_…`) |
 
 ### Demo mode
 
-Until `STRIPE_SECRET_KEY` is set or cash on delivery is turned on, the shop
+Until a Stripe secret key is set or cash on delivery is turned on, the shop
 runs in **demo mode**, so a purchase works right after you deploy. Every page
 says *Demo store*, and checkout goes to the shop's own page at
 `/demo/pay/{order}` instead of Stripe. It asks for no card and takes no money:
@@ -53,7 +57,7 @@ says *Demo store*, and checkout goes to the shop's own page at
   reconcile cron puts its stock back.
 
 Demo orders are flagged `demo` and carry a **Demo** label on `/staff`. They
-send no email and create no `customers` record. Setting the Stripe key or
+send no email and create no `customers` record. Adding a Stripe key or
 turning on cash on delivery ends demo mode. Before you launch, delete the demo orders in the admin. A paid demo
 order keeps the stock it took, so set the stock again too.
 
@@ -77,20 +81,37 @@ Receipts go out through PocketBase's mail settings (*Settings → Mail*). Set
 Use test keys and the card `4242 4242 4242 4242` first. To go live, switch to
 live keys and add a live webhook with the same four events.
 
+### Where the keys are kept
+
+Keys pasted in the admin are saved in the `payment_keys` collection: one
+record that only superusers can read, with both key fields hidden from the
+API. They never go in `settings`, which every visitor can read. Before a new
+secret key is saved the shop asks Stripe whether it works, so a typo, a
+publishable `pk_` key or a key Stripe rejects is refused under the box. After
+that the admin shows only the key's start and last four characters, such as
+`sk_test_…4242`, and the audit log records that same short form. Leave a box
+empty to keep the saved key, paste a new one to replace it, or tick
+**Remove** to delete it.
+
+Saved keys live in the database, so they are also in its backups and any
+superuser can read them in the PocketBase dashboard. To keep them out of the
+database, set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` on the server
+instead. Each variable that is set wins over a saved key: the admin shows it
+as *Set on the server*, has no box for it, and offers to remove a key saved
+there before.
+
 ### Turning card payments on and off
 
-The keys stay in the server's environment variables; they never go in a form.
-`/admin` → *Settings* → *Payments* shows whether a key is set, whether it is a
-**Test mode** or **Live mode** key, and whether `STRIPE_WEBHOOK_SECRET` is set.
-It also shows the shop's webhook address with a **Copy** button, to paste into
-Stripe.
+`/admin` → *Settings* → *Payments* shows whether a secret key is set, whether
+it is a **Test mode** or **Live mode** key, and whether the webhook signing
+secret is set.
 
 The **Card (Stripe)** switch there turns card checkout off and on at once, with
 no redeploy and without touching the keys. While it is off the shop stops
 offering cards. A card checkout that had already started still finishes: the
 webhook and the 15-minute check keep working. With card and cash on delivery
 both off, a shop with a key is browse-only; demo mode never comes back while a
-key is set. The switch is greyed out until `STRIPE_SECRET_KEY` is set.
+key is set. The switch is greyed out until a secret key is set.
 
 ### Cash on delivery
 
@@ -142,8 +163,9 @@ asks for the one-time code too if you turned that on. It has:
   Write descriptions as plain text: a blank line starts a new paragraph, a
   line starting with `- ` is a bullet point and `**two stars**` make words
   bold. Drop photos on a colour's box to upload them.
-- **Settings**: payments (the card switch, the Stripe webhook address and the
-  cash on delivery options), shop name, ship-to countries, shipping and currency.
+- **Settings**: payments (the card switch, the Stripe keys and webhook
+  address, and the cash on delivery options), shop name, ship-to countries,
+  shipping and currency.
 
 Saves show a short message in the corner. Anything that can't be undone
 (cancelling an order, deleting a product, size, category or photo) asks first,
@@ -163,7 +185,7 @@ that are running low (at or below *Low stock* in *Settings*). Staff can't open
 ## Run a public demo
 
 To let anyone try the whole purchase on a shared instance, the simplest way is
-to leave `STRIPE_SECRET_KEY` unset: [demo mode](#demo-mode) takes no money and
+to add no Stripe key: [demo mode](#demo-mode) takes no money and
 sends no email. Then:
 
 - Raise `stock` on the variants, so early visitors don't sell a size out for

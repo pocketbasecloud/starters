@@ -4,6 +4,7 @@
 const audit = require(`${__hooks}/lib/audit.js`);
 const settings = require(`${__hooks}/lib/settings.js`);
 const prose = require(`${__hooks}/lib/prose.js`);
+const { triggerJson } = require(`${__hooks}/lib/http.js`);
 
 const ID = /^[a-z0-9]{15}$/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -303,6 +304,46 @@ function codCountries(body, ship) {
   return kept.join(",");
 }
 
+// Stripe keys pasted into Settings → Payments. An empty box keeps the saved key, a new one
+// replaces it and a ticked "Remove" clears it. A key the server sets (environment variable) has
+// no box, and anything sent for it is ignored. A new secret key is checked with Stripe first.
+// Returns the payment_keys record to save (null when nothing changed) and lines for the audit
+// log, which only ever hold masked keys.
+function stripeKeys(body) {
+  const stripe = require(`${__hooks}/lib/stripe.js`);
+  const keys = stripe.keys();
+  let record;
+  try {
+    record = $app.findFirstRecordByFilter("payment_keys", "id != ''");
+  } catch {
+    record = new Record($app.findCollectionByNameOrId("payment_keys"));
+  }
+  const notes = [];
+  const secret = String(body.stripe_secret_key ?? "").trim();
+  if (secret && keys.secret.from !== "env") {
+    if (/^pk_/.test(secret)) throw invalid("stripe_secret_key", "That's the publishable key. Paste the secret key, which starts with sk_test_ or sk_live_.");
+    if (!stripe.SECRET_KEY.test(secret)) throw invalid("stripe_secret_key", "That isn't a Stripe secret key. Copy it from Stripe → Developers → API keys: it starts with sk_test_ or sk_live_.");
+    const check = stripe.checkKey(secret);
+    if (check === "rejected") throw invalid("stripe_secret_key", "Stripe didn't accept this key. Copy the secret key again from Developers → API keys.");
+    if (check === "unreachable") throw invalid("stripe_secret_key", "Couldn't reach Stripe to check this key. Try again in a minute.");
+    record.set("stripe_secret_key", secret);
+    notes.push(`Stripe secret key ${stripe.mask(secret)} saved`);
+  } else if (checked(body, "stripe_secret_key_remove") && keys.secret.saved) {
+    record.set("stripe_secret_key", "");
+    notes.push(`Stripe secret key ${stripe.mask(keys.secret.saved)} removed`);
+  }
+  const hook = String(body.stripe_webhook_secret ?? "").trim();
+  if (hook && keys.webhook.from !== "env") {
+    if (!stripe.WEBHOOK_SECRET.test(hook)) throw invalid("stripe_webhook_secret", "That isn't a webhook signing secret. In Stripe → Developers → Webhooks, open this shop's endpoint and reveal its signing secret: it starts with whsec_.");
+    record.set("stripe_webhook_secret", hook);
+    notes.push(`Stripe webhook secret ${stripe.mask(hook)} saved`);
+  } else if (checked(body, "stripe_webhook_secret_remove") && keys.webhook.saved) {
+    record.set("stripe_webhook_secret", "");
+    notes.push(`Stripe webhook secret ${stripe.mask(keys.webhook.saved)} removed`);
+  }
+  return { record: notes.length > 0 ? record : null, notes };
+}
+
 function saveSettings(body, actor) {
   const record = $app.findFirstRecordByFilter("settings", "id != ''");
   const currency = clean(body.currency, 3).toLowerCase();
@@ -332,13 +373,16 @@ function saveSettings(body, actor) {
   record.set("cod_max", codMax);
   record.set("cod_countries", codCountries(body, ship ? ship.split(",") : []));
   record.set("cod_note", clean(body.cod_note, 300));
+  // Last, so Stripe is only asked about a key once everything else is valid.
+  const keyChange = stripeKeys(body);
   save($app, record);
+  if (keyChange.record) save($app, keyChange.record);
   const app = $app.settings();
   if (app.meta.appName !== site) {
     app.meta.appName = site;
     $app.save(app);
   }
-  audit.record($app, { actor, action: "settings.updated", target: `settings/${record.id}`, detail: `Shop settings saved; card ${!require(`${__hooks}/lib/stripe.js`).configured() ? "not set up" : record.getBool("stripe_off") ? "off" : "on"}, cash on delivery ${record.getBool("cod") ? "on" : "off"}` });
+  audit.record($app, { actor, action: "settings.updated", target: `settings/${record.id}`, detail: [`Shop settings saved; card ${!require(`${__hooks}/lib/stripe.js`).configured() ? "not set up" : record.getBool("stripe_off") ? "off" : "on"}, cash on delivery ${record.getBool("cod") ? "on" : "off"}`, ...keyChange.notes].join("; ") });
 }
 
 // Answers a failed change: the reason goes into the form's error slot (`slot`) with a 422,
@@ -356,15 +400,15 @@ function refuse(e, slot, error) {
   const adminViews = require(`${__hooks}/admin-views.js`);
   e.response.header().set("HX-Retarget", slot);
   e.response.header().set("HX-Reswap", "innerHTML");
-  if (field) e.response.header().set("HX-Trigger-After-Settle", JSON.stringify({ "field-error": { field, message: text } }));
+  if (field) e.response.header().set("HX-Trigger-After-Settle", triggerJson({ "field-error": { field, message: text } }));
   return e.html(422, adminViews.notice(text, "negative"));
 }
 
 // Answers a change that worked: the admin shows `text` in a toast once the page has updated.
 // `events` are more HX-Trigger events for the page, such as { "admin-photos": productId }.
 function done(e, text, events) {
-  if (events && Object.keys(events).length > 0) e.response.header().set("HX-Trigger", JSON.stringify(events));
-  if (text) e.response.header().set("HX-Trigger-After-Settle", JSON.stringify({ "admin-toast": text }));
+  if (events && Object.keys(events).length > 0) e.response.header().set("HX-Trigger", triggerJson(events));
+  if (text) e.response.header().set("HX-Trigger-After-Settle", triggerJson({ "admin-toast": text }));
 }
 
 module.exports = { refuse, done, slugify, explain, saveProduct, deleteProduct, addVariants, updateVariant, deleteVariant, addPhotos, changePhoto, saveCategory, deleteCategory, saveSettings };
