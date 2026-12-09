@@ -2,6 +2,7 @@
   <div class="order-main">
     <span class="zen-text zen-type-body-base-bold" data-tone="strongest">#{{.number}}</span>
     <span class="zen-badge" data-size="small" data-tone="{{.tone}}" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">{{.label}}</span></span>
+    {{if .demo}}<span class="zen-badge" data-size="small" data-tone="orange" data-background="subtle" title="Placed in demo mode: no payment was taken. Don't ship it."><span class="zen-badge__text zen-type-body-small-medium">Demo</span></span>{{end}}
     <span class="zen-text zen-type-body-small-regular" data-tone="light">{{.date}}</span>
   </div>
   <div class="order-detail">
@@ -14,7 +15,7 @@
   <span class="zen-text zen-type-body-base-bold order-total" data-tone="strongest">{{.total}}</span>
   <label class="order-action"><span class="zen-visually-hidden">Status of order {{.number}}</span>
     <select class="sort-select zen-type-body-small-medium" name="status" hx-patch="/staff/orders/{{.id}}" hx-target="#order-{{.id}}" hx-swap="outerHTML" {{if .final}}disabled{{end}}
-      {{if eq .status "paid"}}hx-confirm="Cancelling a paid order puts its stock back. Refund the buyer in Stripe yourself. Continue?"{{end}}>
+      {{if eq .status "paid"}}hx-confirm="{{if .demo}}Cancelling puts its stock back. It was a demo order, so there is nothing to refund. Continue?{{else}}Cancelling a paid order puts its stock back. Refund the buyer in Stripe yourself. Continue?{{end}}"{{end}}>
       {{range .statuses}}<option value="{{.value}}" {{if .selected}}selected{{end}}>{{.label}}</option>{{end}}
     </select>
   </label>

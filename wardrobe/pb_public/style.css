@@ -454,6 +454,29 @@ body.cart-locked { overflow: hidden; }
 .next-steps strong { display: block; font-weight: 500; }
 .ship-to { margin: 0; white-space: pre-line; font-size: 0.875rem; }
 
+/* demo mode */
+.demo-bar { background: #fef3c7; color: #78350f; text-align: center; font-size: 0.8125rem; padding: 8px 16px; border-bottom: 1px solid #fde68a; }
+.demo-pay { padding-block: 16px 72px; display: grid; gap: 20px; }
+.demo-pay-head { display: grid; gap: 6px; }
+.demo-note { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 14px 16px; border-radius: 8px; background: #fef3c7; color: #78350f; font-size: 0.875rem; line-height: 1.5; }
+.demo-note .zen-icon, .demo-note svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.demo-pay-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.demo-form { gap: 14px; }
+.demo-form h2:not(:first-of-type) { margin-top: 8px; }
+.demo-field { display: grid; gap: 6px; font-size: 0.8125rem; font-weight: 500; }
+.demo-field input, .demo-field select { box-sizing: border-box; width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; font: inherit; font-size: 0.9375rem; font-weight: 400; color: var(--ink); }
+.demo-field input:focus, .demo-field select:focus { outline: 0; border-color: var(--ink); }
+.demo-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+.demo-card { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px; border: 1px dashed var(--line); border-radius: var(--radius); background: #fff; font-size: 0.875rem; color: var(--muted); }
+.demo-card svg { width: 16px; height: 16px; }
+.demo-back { justify-self: center; }
+.demo-back svg { width: 16px; height: 16px; }
+.demo-form code { font-size: 0.75rem; }
+@media (max-width: 899px) {
+  .demo-pay-grid { grid-template-columns: 1fr; }
+  .demo-pay-grid > aside { order: -1; }
+}
+
 /* footer */
 .site .footer { margin-top: 0; border-top: 1px solid var(--line); background: var(--soft); }
 .footer-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.6fr; gap: 40px; padding-block: 56px 40px; }

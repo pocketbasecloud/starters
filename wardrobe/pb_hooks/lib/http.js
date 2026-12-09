@@ -1,6 +1,10 @@
-function requireCart() {
+function checkoutOn() {
   const stripe = require(`${__hooks}/lib/stripe.js`);
-  if (!stripe.configured()) throw new NotFoundError("The cart is not enabled");
+  return stripe.configured() || require(`${__hooks}/lib/demo.js`).active();
+}
+
+function requireCart() {
+  if (!checkoutOn()) throw new NotFoundError("The cart is not enabled");
 }
 
 // Sends an inline error into the page's error slot instead of the htmx target.
@@ -16,4 +20,4 @@ function isBot(body) {
   return String((body && body.website) || "").trim() !== "";
 }
 
-module.exports = { requireCart, refuse, isBot };
+module.exports = { checkoutOn, requireCart, refuse, isBot };

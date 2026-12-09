@@ -18,6 +18,7 @@ a clothing shop. Read this before changing it.
 ## Rules that keep it safe
 
 - Prices always come from the database, never the cart cookie or the request. Only the signed Stripe webhook (or the reconcile cron asking Stripe) marks an order paid.
+  The one exception is demo mode (`lib/demo.js`), which is on only while `STRIPE_SECRET_KEY` is unset: its own checkout marks an order paid, the order is flagged `demo`, and it never gets an email. Never let demo mode run when a key is set.
 - Stock is held per variant at checkout and given back when a checkout expires or fails; keep both sides in the same transaction.
 - Templates escape every value; use `{{raw}}` only for HTML the owner wrote.
 - Copy a list PocketBase returns (`[...records]`) before sorting or reversing it.

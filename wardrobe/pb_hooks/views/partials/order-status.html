@@ -14,9 +14,10 @@
     <h1 class="page-title">This order was cancelled</h1>
     <p class="muted">No payment was taken. <a href="/">Back to the shop</a></p>
     {{else}}
-    <span class="eyebrow">Order #{{.number}}</span>
+    <span class="eyebrow">{{if .demo}}Demo order{{else}}Order{{end}} #{{.number}}</span>
     <h1 class="page-title">Thank you{{if .name}}, {{.name}}{{end}}!</h1>
-    <p class="muted">Your order is confirmed{{if .email}}. We sent a confirmation to <strong>{{.email}}</strong>{{end}}.</p>
+    {{if .demo}}<p class="muted">Your demo order is confirmed. It was a demo: no money was taken, no email was sent and nothing ships.</p>
+    {{else}}<p class="muted">Your order is confirmed{{if .email}}. We sent a confirmation to <strong>{{.email}}</strong>{{end}}.</p>{{end}}
     {{end}}
   </div>
   {{if or (eq .status "paid") (eq .status "fulfilled")}}
@@ -35,7 +36,7 @@
       <div class="summary-line summary-total"><span>Total</span><strong>{{.total}}</strong></div>
     </div>
     <div class="order-card">
-      <h2>What happens next</h2>
+      <h2>{{if .demo}}What a real order does next{{else}}What happens next{{end}}</h2>
       <ol class="next-steps">
         <li><strong>Confirmation</strong><span class="muted">We email your order confirmation.</span></li>
         <li><strong>Packing</strong><span class="muted">Your order leaves within two business days.</span></li>

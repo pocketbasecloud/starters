@@ -1,8 +1,9 @@
 const cart = require(`${__hooks}/lib/cart.js`);
+const demo = require(`${__hooks}/lib/demo.js`);
+const http = require(`${__hooks}/lib/http.js`);
 const orders = require(`${__hooks}/lib/orders.js`);
 const settings = require(`${__hooks}/lib/settings.js`);
 const sizes = require(`${__hooks}/lib/sizes.js`);
-const stripe = require(`${__hooks}/lib/stripe.js`);
 
 const VIEWS = `${__hooks}/views`;
 const PARTIALS = [
@@ -37,6 +38,8 @@ const MAX_SWATCHES = 5;
 const FALLBACK_HEX = "#d9d4cc";
 const STATUS_POLLS = 60;
 const STATUS_TONES = { pending: "neutral", paid: "green", fulfilled: "blue", cancelled: "neutral" };
+// Names for the demo checkout's country list; any other code shows as itself.
+const COUNTRIES = { AU: "Australia", AT: "Austria", BE: "Belgium", CA: "Canada", CH: "Switzerland", DE: "Germany", DK: "Denmark", ES: "Spain", FI: "Finland", FR: "France", GB: "United Kingdom", IE: "Ireland", IT: "Italy", JP: "Japan", NL: "Netherlands", NO: "Norway", NZ: "New Zealand", PT: "Portugal", SE: "Sweden", SG: "Singapore", US: "United States", VN: "Vietnam" };
 const POLICY_LINKS = [
   { slug: "shipping", name: "Shipping" },
   { slug: "returns", name: "Returns & exchanges" },
@@ -208,7 +211,7 @@ function freeShipping(subtotal, store) {
 
 function cartState(e, current) {
   const lines = current || cart.read(e);
-  return { enabled: stripe.configured(), count: lines.reduce((sum, line) => sum + line.quantity, 0) };
+  return { enabled: http.checkoutOn(), count: lines.reduce((sum, line) => sum + line.quantity, 0) };
 }
 
 function page(e, name, meta, data) {
@@ -218,6 +221,7 @@ function page(e, name, meta, data) {
     site: siteName(),
     year: new Date().getFullYear(),
     store: settings.current(),
+    demo: demo.active(),
     cart: cartState(e, data.cartLines),
     nav: navCategories(),
     query: meta.query || "",
@@ -356,7 +360,7 @@ function pickerData(e, product, variants, colorName, oob) {
     name: product.getString("name"),
     gallery: { images: productShots(product, photos, chosen ? chosen.name : ""), hex: chosen ? chosen.hex : FALLBACK_HEX, initial: product.getString("name").trim().charAt(0).toUpperCase() || "·", name: product.getString("name"), color: chosen ? chosen.name : "", oob },
     maxQuantity: cart.MAX_QUANTITY,
-    enabled: stripe.configured(),
+    enabled: http.checkoutOn(),
     hasImages: product.getStringSlice("images").length > 0,
     initial: product.getString("name").trim().charAt(0).toUpperCase() || "·",
     color: chosen ? { name: chosen.name, hex: chosen.hex, soldOut: chosen.stock === 0 } : null,
@@ -450,6 +454,7 @@ function orderData(order) {
     label: status[0].toUpperCase() + status.slice(1),
     tone: STATUS_TONES[status] || "neutral",
     final: status === "cancelled",
+    demo: order.getBool("demo"),
     statuses: orders.STAFF_STATUSES.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1), selected: value === status })),
   };
 }
@@ -641,7 +646,8 @@ module.exports = {
 
   receiptEmail(orderId) {
     const order = orderById(orderId);
-    if (!order || !order.getString("email")) return null;
+    // A demo order took no money and its email may be anyone's: never send it a receipt.
+    if (!order || order.getBool("demo") || !order.getString("email")) return null;
     const data = orderData(order);
     return {
       to: data.email,
@@ -649,6 +655,22 @@ module.exports = {
       subject: `Order #${data.number} is confirmed`,
       html: render(["emails/order-paid.html"], { ...data, site: siteName() }),
     };
+  },
+
+  demoCheckout(e, order) {
+    const store = settings.current();
+    const buyer = { ...demo.SAMPLE_BUYER, country: store.ship_countries[0] || "" };
+    return page(e, "demo-checkout", { title: `Demo checkout · ${siteName()}` }, {
+      order: orderData(order),
+      buyer,
+      shipping: store.ship_countries.length > 0,
+      countries: store.ship_countries.map((code) => ({ code, name: COUNTRIES[code] || code, selected: code === buyer.country })),
+      minutes: demo.EXPIRES_MINUTES,
+    });
+  },
+
+  demoEnded(e, heading, text) {
+    return page(e, "message", { title: `${heading} · ${siteName()}` }, { heading, text });
   },
 
   notFound(e) {
