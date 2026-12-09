@@ -214,7 +214,7 @@ routerAdd("DELETE", "/admin/categories/{id}", (e) => {
 }, $apis.requireSuperuserAuth());
 
 routerAdd("GET", "/admin/view/settings", (e) => {
-  return e.html(200, require(`${__hooks}/admin-views.js`).settingsPage());
+  return e.html(200, require(`${__hooks}/admin-views.js`).settingsPage(e));
 }, $apis.requireSuperuserAuth());
 
 routerAdd("PATCH", "/admin/settings", (e) => {
@@ -226,5 +226,5 @@ routerAdd("PATCH", "/admin/settings", (e) => {
     return require(`${__hooks}/lib/admin.js`).refuse(e, "#settings-error", error);
   }
   admin.done(e, "Settings saved.");
-  return e.html(200, adminViews.settingsPartial());
+  return e.html(200, adminViews.settingsPartial(e));
 }, $apis.requireSuperuserAuth());

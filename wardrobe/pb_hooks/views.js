@@ -448,6 +448,8 @@ function cartData(e, current) {
     freeShippingGap: store.free_shipping_over > 0 && shipping > 0 ? money(store.free_shipping_over - subtotal) : "",
     freeShipping: freeShipping(subtotal, store),
     total: money(subtotal + shipping),
+    // Subtotal plus shipping in minor units, for the cash-on-delivery limits and fee.
+    amount: subtotal + shipping,
     blocked,
   };
 }
@@ -472,6 +474,7 @@ function orderData(order) {
     date: order.getDateTime("created").time().format("Jan 2, 2006"),
     subtotal: settings.money(order.getInt("subtotal"), currency),
     shipping: order.getInt("shipping") === 0 ? "Free" : settings.money(order.getInt("shipping"), currency),
+    codFee: order.getInt("cod_fee") > 0 ? settings.money(order.getInt("cod_fee"), currency) : "",
     total: settings.money(order.getInt("total"), currency),
     items: items.map((item) => ({
       image: itemImage(item),
@@ -488,6 +491,13 @@ function orderData(order) {
     demo: order.getBool("demo"),
     statuses: orders.statusesFor(order).map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1), selected: value === status })),
   };
+}
+
+// For the buyer's own views of an order (thanks page, receipt): adds the shop's note for cash
+// buyers, such as "The courier calls before delivery". Kept out of orderData, which order lists use.
+function buyerOrderData(order) {
+  const data = orderData(order);
+  return data.cod ? { ...data, codNote: settings.current().cod_note } : data;
 }
 
 function itemImage(item) {
@@ -672,12 +682,12 @@ module.exports = {
   thanks(e, orderId) {
     const order = orderById(orderId);
     // The route has just cleared the cart cookie, but this request still carries it: show the cart as empty.
-    return page(e, "thanks", { title: `Thank you · ${siteName()}` }, { order: order ? orderData(order) : null, poll: statusPoll(0), cartLines: orderId ? [] : undefined });
+    return page(e, "thanks", { title: `Thank you · ${siteName()}` }, { order: order ? buyerOrderData(order) : null, poll: statusPoll(0), cartLines: orderId ? [] : undefined });
   },
 
   orderStatus(orderId, attempt) {
     const order = orderById(orderId);
-    return order ? fragment("order-status", { order: orderData(order), poll: statusPoll(attempt) }) : "";
+    return order ? fragment("order-status", { order: buyerOrderData(order), poll: statusPoll(attempt) }) : "";
   },
 
   // The email a buyer gets once an order is paid by card or placed for cash on delivery.
@@ -685,7 +695,7 @@ module.exports = {
     const order = orderById(orderId);
     // A demo order took no money and its email may be anyone's: never send it a receipt.
     if (!order || order.getBool("demo") || !order.getString("email")) return null;
-    const data = orderData(order);
+    const data = buyerOrderData(order);
     return {
       to: data.email,
       name: data.name,
@@ -694,14 +704,32 @@ module.exports = {
     };
   },
 
+  // `cod`: what cash on delivery costs this cart and whether it can be used (the order limits);
+  // its country list holds only the countries that take cash.
   checkoutPage(e) {
     const store = settings.current();
     const ways = http.payments();
+    const basket = cartData(e);
+    const cash = settings.codFor(store, basket.amount);
+    const shipping = store.ship_countries.length > 0;
+    const codCountries = settings.codCountries(store);
+    const names = codCountries.map((code) => COUNTRIES[code] || code);
     return page(e, "checkout", { title: `Checkout · ${siteName()}` }, {
-      basket: cartData(e),
+      basket,
       stripe: ways.stripe,
-      shipping: store.ship_countries.length > 0,
-      countries: store.ship_countries.map((code, index) => ({ code, name: COUNTRIES[code] || code, selected: index === 0 })),
+      cod: {
+        ok: cash.ok,
+        reason: cash.reason,
+        fee: cash.fee > 0 ? money(cash.fee) : "",
+        total: money(basket.amount + cash.fee),
+        note: store.cod_note,
+        // "Vietnam and Singapore", when cash on delivery doesn't go everywhere the shop ships.
+        only: shipping && codCountries.length < store.ship_countries.length
+          ? (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0])
+          : "",
+      },
+      shipping,
+      countries: codCountries.map((code, index) => ({ code, name: COUNTRIES[code] || code, selected: index === 0 })),
     });
   },
 

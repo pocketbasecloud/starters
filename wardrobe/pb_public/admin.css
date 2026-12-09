@@ -239,6 +239,20 @@
 .country-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 8px 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .country-grid .check { align-items: center; }
 .country-grid .check input { margin: 0; }
+.setting-switch:has(input:disabled) { background: var(--zen-color-background-neutral-subtle, #f7f7f5); }
+.setting-switch .zen-badge { vertical-align: 1px; margin-left: 6px; }
+.webhook-box { display: grid; gap: 10px; margin-top: -4px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.webhook-status { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 0.8125rem; line-height: 1.5; }
+.webhook-status svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.webhook-status.is-on svg { color: var(--zen-color-content-positive-base, #1e7f5c); }
+.webhook-status.is-warn { padding: 10px 12px; border-radius: 8px; background: #fff7ed; color: #7c2d12; }
+.webhook-status.is-warn svg { color: #c2410c; }
+.copy-row { display: flex; gap: 8px; }
+.copy-row input { flex: 1; font-family: var(--zen-font-family-mono, ui-monospace, monospace); font-size: 0.8125rem; }
+.copy-row input:read-only { background: #fafaf9; }
+.cod-options { display: grid; gap: 12px; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.cod-options > legend { padding: 0 6px; margin-left: -6px; font-size: 0.875rem; font-weight: 500; }
+.cod-options .country-grid { padding: 10px; }
 @media (prefers-reduced-motion: reduce) { .zen-toggle-button__track, .zen-toggle-button__dot { transition: none; } }
 
 /* Contrast (WCAG AA, 4.5:1 for text): Zen's light grey and the orange buttons fall short on

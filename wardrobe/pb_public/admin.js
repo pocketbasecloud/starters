@@ -293,6 +293,23 @@ function toast(message, tone = "") {
 
 document.body.addEventListener("admin-toast", (event) => toast(event.detail.value));
 
+// Copy buttons, such as the Stripe webhook address: data-copy names the field to copy.
+// Without the clipboard API (a plain-http address), the text is selected for Ctrl+C instead.
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest?.("[data-copy]");
+  if (!button) return;
+  const field = document.querySelector(button.dataset.copy);
+  if (!field) return;
+  try {
+    await navigator.clipboard.writeText(field.value);
+    toast(button.dataset.copied || "Copied.");
+  } catch {
+    field.focus();
+    field.select();
+    toast("Selected. Press Ctrl+C (⌘C on a Mac) to copy.");
+  }
+});
+
 // A refusal about one field (from lib/admin.js): show it under that field instead of below the form.
 document.body.addEventListener("field-error", (event) => {
   const { field, message } = event.detail;
@@ -317,7 +334,8 @@ document.addEventListener("change", (event) => {
   const picker = event.target.closest?.(".country-picker");
   if (picker) {
     const count = picker.querySelectorAll("input:checked").length;
-    picker.querySelector("[data-country-count]").textContent = count ? `${count} ${count === 1 ? "country" : "countries"}` : "none ticked";
+    const label = picker.querySelector("[data-country-count]");
+    label.textContent = count ? `${count} ${count === 1 ? "country" : "countries"}` : label.dataset.none || "none ticked";
   }
 });
 window.addEventListener("beforeunload", (event) => {

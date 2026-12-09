@@ -502,6 +502,12 @@ body.cart-locked { overflow: hidden; }
 .cod-details h2 { margin: 8px 0 0; font-size: 1.0625rem; }
 .cod-details p { margin: 0; }
 .cod-details:disabled { display: none; }
+.pay-option:has(input:disabled) { cursor: not-allowed; background: var(--soft); }
+.pay-option:has(input:disabled) strong { color: var(--muted); }
+.pay-only.is-blocked { border-color: var(--sale); }
+.pay-only.is-blocked svg { color: var(--sale); }
+.pay-only a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.cod-details .cod-note { margin: 0; padding: 12px 14px; border-left: 3px solid var(--ink); border-radius: 0 var(--radius) var(--radius) 0; background: #fff; font-size: 0.875rem; line-height: 1.5; }
 .summary-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; }
 .summary-fold > summary::-webkit-details-marker { display: none; }
 .summary-fold-hint { display: none; }

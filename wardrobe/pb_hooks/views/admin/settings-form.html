@@ -4,6 +4,34 @@
       <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Payments</h2>
       <label class="zen-toggle setting-switch">
         <span class="zen-toggle__content">
+          <span class="zen-toggle__label zen-type-body-base-medium">Card (Stripe){{if .payments.key}} <span class="zen-badge" data-size="small" data-tone="{{if eq .payments.stripeMode "live"}}green{{else}}orange{{end}}" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">{{if eq .payments.stripeMode "live"}}Live mode{{else}}Test mode{{end}}</span></span>{{end}}</span>
+          <span class="zen-toggle__caption zen-type-body-small-regular">{{if .payments.key}}Buyers pay on Stripe's secure page.{{if eq .payments.stripeMode "test"}} Test mode takes Stripe's test cards only: no real money moves.{{end}} Turning it off keeps your keys on the server, and card orders already started still finish.{{else}}Set <code>STRIPE_SECRET_KEY</code> on the server to take cards, then turn this on. Keys never go in this form.{{end}}</span>
+        </span>
+        <span class="zen-toggle-button" data-selected="{{if .payments.stripe}}true{{else}}false{{end}}"{{if not .payments.key}} data-state="disabled"{{end}}>
+          <input type="checkbox" role="switch" name="stripe" {{if .payments.stripe}}checked{{end}}{{if not .payments.key}} disabled{{end}}>
+          <span class="zen-toggle-button__track" aria-hidden="true"><span class="zen-toggle-button__dot"></span></span>
+        </span>
+      </label>
+      {{if .payments.key}}
+      <div class="webhook-box">
+        {{if .payments.webhook}}
+        <p class="webhook-status is-on">{{template "icon-check-circle"}}<span>Webhook secret set: card orders confirm the moment they're paid.</span></p>
+        {{else}}
+        <p class="webhook-status is-warn">{{template "icon-alert"}}<span><strong>No webhook secret.</strong> Card orders confirm only when the shop checks Stripe, every 15 minutes. Add the address below in Stripe, then set <code>STRIPE_WEBHOOK_SECRET</code> on the server.</span></p>
+        {{end}}
+        <div class="field">
+          <label for="webhook-url">Webhook address</label>
+          <div class="copy-row">
+            <input id="webhook-url" value="{{.payments.webhookUrl}}" readonly aria-describedby="webhook-help">
+            <button type="button" class="zen-button" data-size="md" data-appearance="main" data-level="secondary" data-variant="secondary" data-copy="#webhook-url" data-copied="Webhook address copied."><span class="zen-button__label zen-type-button-label-m">Copy</span></button>
+          </div>
+        </div>
+        <p class="hint" id="webhook-help">In Stripe: Developers → Webhooks → Add endpoint. Send it <code>checkout.session.completed</code>, <code>checkout.session.expired</code>, <code>checkout.session.async_payment_succeeded</code> and <code>checkout.session.async_payment_failed</code>.</p>
+      </div>
+      {{end}}
+
+      <label class="zen-toggle setting-switch">
+        <span class="zen-toggle__content">
           <span class="zen-toggle__label zen-type-body-base-medium">Cash on delivery</span>
           <span class="zen-toggle__caption zen-type-body-small-regular">Buyers can order without a card: they give a phone and address, and pay the courier. The order holds its stock; mark the cash collected in Orders.</span>
         </span>
@@ -12,13 +40,31 @@
           <span class="zen-toggle-button__track" aria-hidden="true"><span class="zen-toggle-button__dot"></span></span>
         </span>
       </label>
-      <div class="check check-card is-static {{if .payments.stripe}}is-on{{end}}">
-        {{if .payments.stripe}}{{template "icon-check-circle"}}{{else}}{{template "icon-close"}}{{end}}
-        <span><strong>Card (Stripe)</strong><span class="muted">{{if .payments.stripe}}On, {{.payments.stripeMode}} mode.{{if not .payments.webhook}} Set <code>STRIPE_WEBHOOK_SECRET</code> too, so card orders confirm at once.{{end}}{{else}}Off. Set <code>STRIPE_SECRET_KEY</code> (and <code>STRIPE_WEBHOOK_SECRET</code>) on the server to take cards. Keys never go in this form.{{end}}</span></span>
-      </div>
-      <p class="hint">{{if .payments.demo}}With neither on, checkout is a demo that takes no money.{{else if not (or .payments.stripe .store.cod)}}With neither on, the shop is browse-only.{{else}}Turn both off and the shop {{if .payments.demoOff}}becomes browse-only{{else}}goes back to a demo checkout{{end}}.{{end}}</p>
+      <fieldset class="cod-options">
+        <legend>Cash on delivery options</legend>
+        <label class="field field-short"><span>Cash fee ({{.store.code}})</span><input name="cod_fee" value="{{.cod.fee}}" inputmode="decimal" placeholder="None"></label>
+        <div class="field-row">
+          <label class="field"><span>Smallest order</span><input name="cod_min" value="{{.cod.min}}" inputmode="decimal" placeholder="No minimum"></label>
+          <label class="field"><span>Largest order</span><input name="cod_max" value="{{.cod.max}}" inputmode="decimal" placeholder="No limit"></label>
+        </div>
+        <p class="hint">The fee is added to cash orders and shown at checkout. Limits count the subtotal plus shipping, before the fee; other orders {{if .payments.key}}pay by card{{else}}can't pay in cash{{end}}.</p>
+        {{if .cod.countries}}
+        <fieldset class="country-picker">
+          <legend><span>Take cash in</span> <span class="muted" data-country-count data-none="every ship-to country">{{if .cod.count}}{{.cod.count}} {{if eq .cod.count 1}}country{{else}}countries{{end}}{{else}}every ship-to country{{end}}</span></legend>
+          <div class="country-grid">
+            {{range .cod.countries}}<label class="check"><input type="checkbox" name="cod_countries" value="{{.code}}" {{if .on}}checked{{end}}><span>{{.name}}</span></label>{{end}}
+          </div>
+        </fieldset>
+        <p class="hint">Tick none to take cash everywhere you ship. The list is your saved ship-to countries.</p>
+        {{end}}
+        <label class="field"><span>Note for cash buyers</span><textarea name="cod_note" rows="2" maxlength="300" placeholder="The courier calls before delivery. Please have the exact amount ready.">{{.store.cod_note}}</textarea></label>
+        <p class="hint">Shown at checkout and in the order confirmation. Up to 300 characters.</p>
+      </fieldset>
+      <p class="hint">{{if .payments.demo}}With card and cash on delivery both off, checkout is a demo that takes no money.{{else if not (or .payments.stripe .payments.cod)}}With card and cash on delivery both off, the shop is browse-only.{{else}}Turn both off and the shop {{if or .payments.demoOff .payments.key}}becomes browse-only{{else}}goes back to a demo checkout{{end}}.{{end}}</p>
     </div></section>
+  </div>
 
+  <div class="admin-stack">
     <section class="zen-card panel admin-form" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
       <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Shop</h2>
       <label class="field"><span>Shop name</span><input name="site" value="{{.site}}" maxlength="100" required></label>
@@ -26,9 +72,7 @@
       <label class="field"><span>Announcement bar</span><input name="shipping_note" value="{{.store.shipping_note}}" maxlength="200" placeholder="Free shipping over $100. Free returns for 30 days."></label>
       <p class="hint">The announcement shows above every page and on each product. Leave it empty to hide the bar.</p>
     </div></section>
-  </div>
 
-  <div class="admin-stack">
     <section class="zen-card panel admin-form" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
       <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Shipping</h2>
       <div class="field-row">

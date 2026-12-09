@@ -25,6 +25,7 @@
     <div class="totals">
       <div class="summary-line"><span>Subtotal</span><span>{{.subtotal}}</span></div>
       <div class="summary-line"><span>Shipping</span><span>{{.shipping}}</span></div>
+      {{with .codFee}}<div class="summary-line"><span>Cash on delivery fee</span><span>{{.}}</span></div>{{end}}
       <div class="summary-line summary-total"><span>Total</span><strong>{{.total}}</strong></div>
     </div>
   </div></section>

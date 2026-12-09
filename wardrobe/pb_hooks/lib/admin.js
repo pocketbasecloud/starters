@@ -291,6 +291,18 @@ function countries(body, before) {
   return [...new Set([...kept, ...chosen])].join(",");
 }
 
+// Countries that take cash on delivery: the ticked boxes (`cod_countries`) the shop still ships
+// to. None ticked means every ship-to country. If every ticked one was just taken off the
+// ship-to list, the owner chooses again rather than cash going everywhere.
+function codCountries(body, ship) {
+  const ticked = [].concat(body.cod_countries ?? []).map((code) => String(code).toUpperCase()).filter((code) => /^[A-Z]{2}$/.test(code));
+  const kept = ship.filter((code) => ticked.includes(code));
+  if (ticked.length > 0 && kept.length === 0) {
+    throw invalid("cod_countries", "Cash on delivery can only go to countries you ship to. Tick one of them, or none to take cash everywhere you ship.");
+  }
+  return kept.join(",");
+}
+
 function saveSettings(body, actor) {
   const record = $app.findFirstRecordByFilter("settings", "id != ''");
   const currency = clean(body.currency, 3).toLowerCase();
@@ -304,16 +316,29 @@ function saveSettings(body, actor) {
   record.set("shipping_note", clean(body.shipping_note, 200));
   record.set("shipping_fee", price(body.shipping_fee, "Shipping fee", currency, false, "shipping_fee"));
   record.set("free_shipping_over", price(body.free_shipping_over, "Free shipping threshold", currency, false, "free_shipping_over"));
-  record.set("ship_countries", countries(body, settings.current().ship_countries));
+  const ship = countries(body, settings.current().ship_countries);
+  record.set("ship_countries", ship);
   record.set("low_stock", lowStock);
+  // The Card switch is disabled (and not sent) without a Stripe key: leave it as it was.
+  if (require(`${__hooks}/lib/stripe.js`).configured()) record.set("stripe_off", !checked(body, "stripe"));
   record.set("cod", checked(body, "cod"));
+  record.set("cod_fee", price(body.cod_fee, "Cash fee", currency, false, "cod_fee"));
+  const codMin = price(body.cod_min, "Smallest order", currency, false, "cod_min");
+  const codMax = price(body.cod_max, "Largest order", currency, false, "cod_max");
+  if (codMin > 0 && codMax > 0 && codMax < codMin) {
+    throw invalid("cod_max", `The largest order can't be less than the smallest (${settings.money(codMin, currency)}). Leave it empty for no limit.`);
+  }
+  record.set("cod_min", codMin);
+  record.set("cod_max", codMax);
+  record.set("cod_countries", codCountries(body, ship ? ship.split(",") : []));
+  record.set("cod_note", clean(body.cod_note, 300));
   save($app, record);
   const app = $app.settings();
   if (app.meta.appName !== site) {
     app.meta.appName = site;
     $app.save(app);
   }
-  audit.record($app, { actor, action: "settings.updated", target: `settings/${record.id}`, detail: `Shop settings saved; cash on delivery ${record.getBool("cod") ? "on" : "off"}` });
+  audit.record($app, { actor, action: "settings.updated", target: `settings/${record.id}`, detail: `Shop settings saved; card ${!require(`${__hooks}/lib/stripe.js`).configured() ? "not set up" : record.getBool("stripe_off") ? "off" : "on"}, cash on delivery ${record.getBool("cod") ? "on" : "off"}` });
 }
 
 // Answers a failed change: the reason goes into the form's error slot (`slot`) with a 422,

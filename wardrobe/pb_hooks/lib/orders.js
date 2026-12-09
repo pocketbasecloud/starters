@@ -100,10 +100,14 @@ function createPending(lines, store, options) {
 }
 
 // Cash on delivery: the order is placed at once ("confirmed") and its stock stays held
-// until it ships or is cancelled. Nothing is paid yet; see collect().
+// until it ships or is cancelled. Nothing is paid yet; see collect(). The shop's cash fee,
+// if any, is added to the total.
 function placeCod(lines, store, buyer) {
   const buyers = require(`${__hooks}/lib/buyer.js`);
   return reserve(lines, store, (txApp, order) => {
+    const fee = Math.max(0, store.cod_fee || 0);
+    order.set("cod_fee", fee);
+    order.set("total", order.getInt("total") + fee);
     order.set("status", "confirmed");
     order.set("payment", "cod");
     order.set("customer", upsertCustomer(txApp, buyer.email, buyer.name).id);

@@ -67,14 +67,20 @@ function delta(now, before) {
   return { text: `${change > 0 ? "+" : ""}${change}% vs the 30 days before`, up: change > 0, down: change < 0 };
 }
 
-function payments() {
+// How the shop takes money, for the admin: `key` says STRIPE_SECRET_KEY is set (the Card
+// switch only works then) and `cardOff` that the owner turned card checkout off anyway.
+// `origin` (the site's address) gives the webhook address to paste into Stripe.
+function payments(origin) {
   const ways = http.payments();
-  const key = $os.getenv("STRIPE_SECRET_KEY");
+  const key = require(`${__hooks}/lib/stripe.js`).configured();
   const smtp = $app.settings().smtp;
   return {
     ...ways,
-    stripeMode: !ways.stripe ? "" : /_test_/.test(key) ? "test" : "live",
+    key,
+    cardOff: key && !ways.stripe,
+    stripeMode: !key ? "" : /_test_/.test($os.getenv("STRIPE_SECRET_KEY")) ? "test" : "live",
     webhook: $os.getenv("STRIPE_WEBHOOK_SECRET") !== "",
+    webhookUrl: origin ? `${origin}/stripe/webhook` : "",
     demoOff: String($os.getenv("DEMO_CHECKOUT") || "").toLowerCase() === "off",
     mail: smtp.enabled ? smtp.host : "",
   };
@@ -432,7 +438,7 @@ const CURRENCIES = [
   ["jpy", "Japanese yen"], ["krw", "South Korean won"], ["sgd", "Singapore dollar"], ["hkd", "Hong Kong dollar"], ["vnd", "Vietnamese dong"],
 ];
 
-function settingsView() {
+function settingsView(e) {
   const store = settings.current();
   const known = shared.COUNTRIES;
   const shipTo = Object.keys(known)
@@ -453,7 +459,15 @@ function settingsView() {
     // Codes the checklist doesn't have, such as MX: kept in the free-text field.
     shipOther: store.ship_countries.filter((code) => !known[code]).join(", "),
     currencies,
-    payments: payments(),
+    payments: payments(require(`${__hooks}/lib/origin.js`).siteOrigin(e)),
+    // Cash on delivery options; amounts as the owner types them, empty for none.
+    cod: {
+      fee: store.cod_fee > 0 ? settings.toMajor(store.cod_fee, store.currency) : "",
+      min: store.cod_min > 0 ? settings.toMajor(store.cod_min, store.currency) : "",
+      max: store.cod_max > 0 ? settings.toMajor(store.cod_max, store.currency) : "",
+      countries: store.ship_countries.map((code) => ({ code, name: known[code] || code, on: store.cod_countries.includes(code) })),
+      count: store.ship_countries.filter((code) => store.cod_countries.includes(code)).length,
+    },
   };
 }
 
@@ -481,11 +495,11 @@ module.exports = {
   categoriesPartial() {
     return render("categories", categoryList());
   },
-  settingsPage() {
-    return render("settings", { title: "Settings", ...settingsView() });
+  settingsPage(e) {
+    return render("settings", { title: "Settings", ...settingsView(e) });
   },
-  settingsPartial() {
-    return render("settings-form", settingsView());
+  settingsPartial(e) {
+    return render("settings-form", settingsView(e));
   },
   notice(text, tone) {
     return render("notice", { text, tone: tone || "negative" });

@@ -98,8 +98,13 @@ routerAdd("POST", "/checkout", (e) => {
   const store = settings.current();
   const ways = http.payments();
   if (String(body.payment || "") === "cod") {
-    if (!ways.cod) return http.refuse(e, 422, "Cash on delivery isn't offered right now. Pay by card instead.", slot);
-    const read = require(`${__hooks}/lib/buyer.js`).read(body, store.ship_countries, { phone: true, address: true });
+    const instead = ways.stripe ? " Pay by card instead." : "";
+    if (!ways.cod) return http.refuse(e, 422, `Cash on delivery isn't offered right now.${instead}`, slot);
+    const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
+    const cash = settings.codFor(store, subtotal + settings.shippingFor(subtotal, store));
+    if (!cash.ok) return http.refuse(e, 422, `${cash.reason}${instead || " Update your cart to place this order."}`, slot);
+    const read = require(`${__hooks}/lib/buyer.js`).read(body, settings.codCountries(store), { phone: true, address: true });
+    if (read.field === "country" && store.cod_countries.length > 0) return http.refuse(e, 422, `Choose a country where we take cash on delivery.${instead}`, slot, "country");
     if (read.problem) return http.refuse(e, 422, read.problem, slot, read.field);
     const placed = orders.placeCod(lines, store, read.buyer);
     if (placed.shortages.length > 0) return http.refuse(e, 422, `${placed.shortages.join(". ")}. Update your cart and try again.`, slot);

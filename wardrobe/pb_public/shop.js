@@ -264,15 +264,20 @@ document.addEventListener("submit", (event) => {
 
 // Checkout page: the contact and address fields are only for cash on delivery. While Card is
 // chosen they are disabled, so the browser doesn't ask for them, and hidden by the stylesheet.
+// Cash on delivery can add a fee: its summary line and the totals follow the choice.
 const checkoutForm = document.querySelector("#checkout-form");
 if (checkoutForm) {
   const details = checkoutForm.querySelector(".cod-details");
   const button = checkoutForm.querySelector("button[type=submit]");
   const sync = () => {
+    // No payment field: cash on delivery is the only way and this cart can't use it.
+    if (!checkoutForm.elements.payment) return;
     const cod = checkoutForm.elements.payment.value === "cod";
     details.disabled = !cod;
     button.querySelector(".checkout-label").textContent = cod ? button.dataset.codLabel : button.dataset.cardLabel;
     button.dataset.busy = cod ? "Placing order…" : "Opening secure payment…";
+    for (const line of document.querySelectorAll("[data-cod-only]")) line.hidden = !cod;
+    for (const total of document.querySelectorAll("[data-cod-total]")) total.textContent = cod ? total.dataset.codTotal : total.dataset.cardTotal;
   };
   checkoutForm.addEventListener("change", (event) => {
     if (event.target.name === "payment") sync();

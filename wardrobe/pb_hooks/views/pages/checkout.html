@@ -16,17 +16,20 @@
           {{template "icon-lock"}}
         </label>
         <label class="pay-option">
-          <input type="radio" name="payment" value="cod">
-          <span class="pay-option-text"><strong>Cash on delivery</strong><span class="muted">Pay the courier in cash when your order arrives.</span></span>
+          <input type="radio" name="payment" value="cod" {{if not .cod.ok}}disabled{{end}}>
+          <span class="pay-option-text"><strong>Cash on delivery</strong><span class="muted">{{if .cod.ok}}Pay the courier in cash when your order arrives.{{with .cod.fee}} Adds a {{.}} cash fee.{{end}}{{else}}{{.cod.reason}}{{end}}</span></span>
           {{template "icon-truck"}}
         </label>
       </div>
-      {{else}}
+      {{else if .cod.ok}}
       <input type="hidden" name="payment" value="cod">
-      <p class="pay-only">{{template "icon-truck"}}<span><strong>Cash on delivery.</strong> Pay the courier {{.basket.total}} in cash when your order arrives.</span></p>
+      <p class="pay-only">{{template "icon-truck"}}<span><strong>Cash on delivery.</strong> Pay the courier {{.cod.total}} in cash when your order arrives{{with .cod.fee}}, including a {{.}} cash fee{{end}}.</span></p>
+      {{else}}
+      <p class="pay-only is-blocked" id="cod-blocked">{{template "icon-alert"}}<span>{{.cod.reason}} <a href="/cart">Update your cart</a> to place this order.</span></p>
       {{end}}
       {{/* For cash on delivery only. Disabled (and hidden) while Card is chosen, so its required fields don't block the card checkout. */}}
-      <fieldset class="cod-details" {{if .stripe}}disabled{{end}}>
+      <fieldset class="cod-details" {{if or .stripe (not .cod.ok)}}disabled{{end}}>
+        {{with .cod.note}}<p class="cod-note"><strong>Note from the shop:</strong> {{.}}</p>{{end}}
         <h2>Contact</h2>
         <label class="checkout-field"><span>Full name</span><input name="name" required maxlength="200" autocomplete="name" data-error="Enter your full name."></label>
         <div class="checkout-row">
@@ -41,13 +44,14 @@
         </div>
         {{if .shipping}}
         <label class="checkout-field"><span>Country</span>
-          <select name="country" autocomplete="country">{{range .countries}}<option value="{{.code}}" {{if .selected}}selected{{end}}>{{.name}}</option>{{end}}</select>
+          <select name="country" autocomplete="country" {{if .cod.only}}aria-describedby="cod-countries"{{end}}>{{range .countries}}<option value="{{.code}}" {{if .selected}}selected{{end}}>{{.name}}</option>{{end}}</select>
         </label>
+        {{with .cod.only}}<p class="muted small" id="cod-countries">We take cash on delivery in {{.}}{{if $.stripe}}. For anywhere else, pay by card{{end}}.</p>{{end}}
         {{end}}
         <p class="muted small">We send your order confirmation to this email, and the courier calls this number if they can't find you.</p>
       </fieldset>
-      <button type="submit" class="btn btn-dark btn-block" data-card-label="Continue to payment · {{.basket.total}}" data-cod-label="Place order · {{.basket.total}}" {{if .basket.blocked}}disabled{{end}}>
-        <span class="checkout-label">{{if .stripe}}Continue to payment{{else}}Place order{{end}} · {{.basket.total}}</span>
+      <button type="submit" class="btn btn-dark btn-block" data-card-label="Continue to payment · {{.basket.total}}" data-cod-label="Place order · {{.cod.total}}" {{if or .basket.blocked (and (not .stripe) (not .cod.ok))}}disabled{{end}}{{if and (not .stripe) (not .cod.ok)}} aria-describedby="cod-blocked"{{end}}>
+        <span class="checkout-label">{{if .stripe}}Continue to payment · {{.basket.total}}{{else}}Place order · {{.cod.total}}{{end}}</span>
       </button>
       {{/* Below the button, so a message never pushes it under a second click. */}}
       <div id="checkout-error" class="error-slot"></div>
@@ -55,7 +59,7 @@
     </form>
     <aside class="order-card summary-card">
       <details class="summary-fold" open>
-      <summary><h2>Order summary</h2><span class="summary-fold-hint"><span class="summary-fold-total">{{.basket.total}}</span>{{template "icon-chevron-down"}}</span></summary>
+      <summary><h2>Order summary</h2><span class="summary-fold-hint"><span class="summary-fold-total" data-card-total="{{.basket.total}}" data-cod-total="{{.cod.total}}">{{if .stripe}}{{.basket.total}}{{else}}{{.cod.total}}{{end}}</span>{{template "icon-chevron-down"}}</span></summary>
       <div class="summary-body">
       <ul class="order-items">
         {{range .basket.lines}}<li>
@@ -66,7 +70,8 @@
       </ul>
       <div class="summary-line"><span>Subtotal</span><span>{{.basket.subtotal}}</span></div>
       <div class="summary-line"><span>Shipping</span><span>{{.basket.shipping}}</span></div>
-      <div class="summary-line summary-total"><span>Total</span><strong>{{.basket.total}}</strong></div>
+      {{with .cod.fee}}<div class="summary-line" data-cod-only {{if $.stripe}}hidden{{end}}><span>Cash on delivery fee</span><span>{{.}}</span></div>{{end}}
+      <div class="summary-line summary-total"><span>Total</span><strong data-card-total="{{.basket.total}}" data-cod-total="{{.cod.total}}">{{if .stripe}}{{.basket.total}}{{else}}{{.cod.total}}{{end}}</strong></div>
       </div>
       </details>
     </aside>

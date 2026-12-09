@@ -23,7 +23,8 @@ Sign in at `/admin` with your PocketBase superuser email and password. Steps
    colour.
 4. **Checkout**: add the two Stripe keys below, turn on
    [cash on delivery](#cash-on-delivery), or both. Until one of them is on the
-   shop runs in demo mode, so you can try a purchase straight away.
+   shop runs in demo mode, so you can try a purchase straight away. Both
+   switches, and the cash options, are in `/admin` → *Settings* → *Payments*.
 5. **Sample photos**: the bundled photos are from Unsplash (see
    `pb_public/samples/CREDITS.md`). Replace them with your own before launch,
    then delete `pb_hooks/samples.pb.js`, `pb_hooks/lib/samples.js` and
@@ -76,11 +77,26 @@ Receipts go out through PocketBase's mail settings (*Settings → Mail*). Set
 Use test keys and the card `4242 4242 4242 4242` first. To go live, switch to
 live keys and add a live webhook with the same four events.
 
+### Turning card payments on and off
+
+The keys stay in the server's environment variables; they never go in a form.
+`/admin` → *Settings* → *Payments* shows whether a key is set, whether it is a
+**Test mode** or **Live mode** key, and whether `STRIPE_WEBHOOK_SECRET` is set.
+It also shows the shop's webhook address with a **Copy** button, to paste into
+Stripe.
+
+The **Card (Stripe)** switch there turns card checkout off and on at once, with
+no redeploy and without touching the keys. While it is off the shop stops
+offering cards. A card checkout that had already started still finishes: the
+webhook and the 15-minute check keep working. With card and cash on delivery
+both off, a shop with a key is browse-only; demo mode never comes back while a
+key is set. The switch is greyed out until `STRIPE_SECRET_KEY` is set.
+
 ### Cash on delivery
 
-Turn it on in `/admin` → *Settings* → *Payments*. It needs no keys and adds no
-fee. The cart then goes to the shop's own checkout page, where the buyer picks
-*Card* or *Cash on delivery* (only cash when no Stripe key is set). For cash,
+Turn it on in `/admin` → *Settings* → *Payments*. It needs no keys. The cart
+then goes to the shop's own checkout page, where the buyer picks *Card* or
+*Cash on delivery* (only cash when card payments are off). For cash,
 they give their name, phone, email and address. The order is **confirmed** at
 once: its stock is held, the buyer gets a confirmation email that says how
 much cash to have ready, and staff see it on `/staff` with a *Cash on
@@ -90,6 +106,25 @@ When the courier hands you the cash, open the order in `/admin` and press
 **Mark cash collected**. On *Orders*, the payment filter *Cash to collect*
 lists the orders still waiting for it. Cancelling a cash order puts its stock back; if the cash was
 already collected, the order's history reminds you to give it back.
+
+Under the switch, *Cash on delivery options* set:
+
+- **Cash fee**: added to every cash order. The checkout shows it as its own
+  line and in the total; so do the thanks page, the confirmation email and the
+  order in `/admin`. The order keeps the fee it was charged (`cod_fee`).
+- **Smallest order** and **Largest order**: cash is only offered for orders in
+  that range, counting the subtotal plus shipping before the fee. Leave them
+  empty for no limit. Outside the range the cash option is greyed out with the
+  reason; with card payments off the checkout says why and asks the buyer to
+  change their cart.
+- **Take cash in**: tick the ship-to countries where couriers take cash. Tick
+  none to take it everywhere you ship. The checkout's country list then holds
+  only those, and says to pay by card for anywhere else.
+- **Note for cash buyers**: up to 300 characters, shown at checkout, on the
+  thanks page and in the confirmation email (for example, "The courier calls
+  before delivery").
+
+The server checks every one of these again when the order is placed.
 
 ## Admin
 
@@ -107,7 +142,8 @@ asks for the one-time code too if you turned that on. It has:
   Write descriptions as plain text: a blank line starts a new paragraph, a
   line starting with `- ` is a bullet point and `**two stars**` make words
   bold. Drop photos on a colour's box to upload them.
-- **Settings**: payments, shop name, ship-to countries, shipping and currency.
+- **Settings**: payments (the card switch, the Stripe webhook address and the
+  cash on delivery options), shop name, ship-to countries, shipping and currency.
 
 Saves show a short message in the corner. Anything that can't be undone
 (cancelling an order, deleting a product, size, category or photo) asks first,

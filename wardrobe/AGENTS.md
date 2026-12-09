@@ -22,7 +22,12 @@ a clothing shop. Read this before changing it.
 
 - Prices always come from the database, never the cart cookie or the request. Only the signed Stripe webhook (or the reconcile cron asking Stripe) marks an order paid.
   The one exception is demo mode (`lib/demo.js`), which is on only while `STRIPE_SECRET_KEY` is unset and cash on delivery is off: its own checkout marks an order paid, the order is flagged `demo`, and it never gets an email. Never let demo mode run when a key is set.
+- Buyers can pay by card only while `http.payments().stripe` is true: a key is set and the owner hasn't turned card off
+  (`settings.stripe_off`). The webhook and the reconcile cron check `stripe.configured()` instead, so card orders already
+  started still settle after the switch goes off. Keys live only in environment variables, never in a form or a record.
 - A cash-on-delivery order (`payment = "cod"`) is created only by the shop's checkout while `settings.cod` is on, as `confirmed`, never `paid`.
+  `POST /checkout` checks the cash limits and countries again (`settings.codFor`, `settings.codCountries`), and the
+  order stores the fee it charged (`cod_fee`, already in `total`).
   Only a superuser marks its cash collected (`collected`, through `/admin`). Card statuses are pending → paid → fulfilled; cash ones are confirmed → fulfilled; both can be cancelled. Keep them apart (`orders.statusesFor`).
 - Every `/admin/view…` and `/admin/…` change route needs `$apis.requireSuperuserAuth()`; staff tokens must not reach them.
 - Stock is held per variant at checkout and given back when a checkout expires or fails; keep both sides in the same transaction.

@@ -1,7 +1,12 @@
-// The ways this shop can take an order right now.
+// The ways this shop can take an order right now. Card needs STRIPE_SECRET_KEY and the owner's
+// switch on (/admin → Settings); webhooks and the reconcile job ask stripe.configured() instead,
+// so card orders already started still settle after the switch goes off. Cash on delivery needs
+// its switch and somewhere to deliver. The demo checkout never runs while a Stripe key is set.
 function payments() {
-  const stripe = require(`${__hooks}/lib/stripe.js`).configured();
-  const cod = require(`${__hooks}/lib/settings.js`).current().cod;
+  const settings = require(`${__hooks}/lib/settings.js`);
+  const store = settings.current();
+  const stripe = require(`${__hooks}/lib/stripe.js`).configured() && !store.stripe_off;
+  const cod = store.cod && (store.ship_countries.length === 0 || settings.codCountries(store).length > 0);
   return { stripe, cod, demo: !stripe && !cod && require(`${__hooks}/lib/demo.js`).active() };
 }
 
