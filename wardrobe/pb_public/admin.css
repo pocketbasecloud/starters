@@ -60,7 +60,10 @@
 .low-list a:hover { text-decoration: underline; }
 
 /* tables */
-.admin-table { overflow-x: auto; }
+.admin-table { overflow-x: auto; container-type: inline-size; }
+/* In a narrow column (the overview beside Payments and Low stock) the payment badge gives way, so the total
+   stays in view instead of scrolling out of the card. */
+@container (max-width: 42rem) { .admin-table .hide-sm { display: none; } }
 .admin-table .zen-table__table { width: 100%; }
 .admin-table .amount { font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
 .admin-table tr[data-clickable] { cursor: pointer; }
