@@ -30,7 +30,7 @@ const PAYMENT_FILTERS = [
 function render(name, data) {
   const entry = `${name}.html`;
   const files = [entry, ...PARTIALS.filter((file) => file !== entry)].map((file) => `${DIR}/${file}`);
-  return $template.loadFiles(...files, `${__hooks}/views/icons.html`).render({ site: shared.siteName(), ...data });
+  return $template.loadFiles(...files, `${__hooks}/views/icons.html`, `${__hooks}/views/scripts.html`).render({ site: shared.siteName(), ...data });
 }
 
 function plural(count, word) {
@@ -485,7 +485,7 @@ function settingsView(e) {
 
 module.exports = {
   shell(path) {
-    return render("shell", { path });
+    return render("shell", { path, assets: require(`${__hooks}/lib/assets.js`).links() });
   },
   overview,
   orderList,

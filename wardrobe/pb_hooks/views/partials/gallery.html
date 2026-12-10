@@ -1,7 +1,7 @@
 <div class="gallery" id="gallery"{{if .oob}} hx-swap-oob="true"{{end}}>
   {{if .images}}
   <div class="gallery-main">
-    {{range $i, $img := .images}}<img class="gallery-shot{{if eq $i 0}} is-active{{end}}" data-shot="{{$i}}" src="{{$img.large}}" alt="{{$.name}}{{if $.color}} in {{$.color}}{{end}}, photo {{$img.number}}" {{if gt $i 0}}loading="lazy" aria-hidden="true"{{end}}>{{end}}
+    {{range $i, $img := .images}}<img class="gallery-shot{{if eq $i 0}} is-active{{end}}" data-shot="{{$i}}" src="{{$img.large}}" alt="{{$.name}}{{if $.color}} in {{$.color}}{{end}}, photo {{$img.number}}" {{if gt $i 0}}loading="lazy" aria-hidden="true"{{else}}fetchpriority="high"{{end}}>{{end}}
   </div>
   {{if gt (len .images) 1}}
   <div class="gallery-thumbs" role="group" aria-label="Photos">

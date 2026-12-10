@@ -7,13 +7,17 @@
   {{if .meta.description}}<meta name="description" content="{{.meta.description}}">{{end}}
   <meta property="og:title" content="{{.meta.title}}">
   {{if .meta.image}}<meta property="og:image" content="{{.meta.image}}">{{end}}
-  <link rel="stylesheet" href="/zen.css">
-  <link rel="stylesheet" href="/style.css">
+  {{range .preload}}<link rel="preload" href="{{.}}" as="image">{{end}}
+  <link rel="stylesheet" href="{{.assets.zen}}">
+  <link rel="stylesheet" href="{{.assets.style}}">
   <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"502","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
-  <script src="/htmx.min.js"></script>
+  {{template "scripts" .}}
+  {{/* Fetch a shop page as soon as the pointer rests on its link (or a finger touches it), so it opens at once. Not the cart, checkout or staff pages: those must always be fresh. */}}
+  <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/cart*","/checkout*","/thanks*","/demo/*","/stripe/*","/staff*","/admin*","/api/*","/_/*"]}},{"not":{"selector_matches":"[data-no-prefetch]"}}]},"eagerness":"moderate"}]}</script>
   {{block "head" .}}
   <template id="alert-icon">{{template "icon-alert"}}</template>
-  <script type="module" src="/shop.js"></script>
+  <link rel="modulepreload" href="{{.assets.messages}}">
+  <script type="module" src="{{.assets.shop}}"></script>
   {{end}}
 </head>
 <body>

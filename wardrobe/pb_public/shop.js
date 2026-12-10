@@ -300,3 +300,10 @@ if (fold) {
   wide.addEventListener("change", place);
   place();
 }
+
+// A page the browser fetched ahead of the click (the speculation rules in layout.html) or kept
+// from an earlier visit (back and forward) may show an old cart count: ask for the current one.
+window.addEventListener("pageshow", (event) => {
+  const visit = performance.getEntriesByType("navigation")[0];
+  if (event.persisted || visit?.deliveryType === "navigational-prefetch") htmx.trigger(document.body, "cart-changed");
+});

@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Admin · {{.site}}</title>
-  <link rel="stylesheet" href="/zen.css">
-  <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="{{.assets.zen}}">
+  <link rel="stylesheet" href="{{.assets.style}}">
+  <link rel="stylesheet" href="{{.assets.admin_css}}">
   <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}],"historyEnabled":false}'>
-  <script src="/htmx.min.js"></script>
-  <script type="module" src="/admin.js"></script>
+  {{template "scripts" .}}
+  <link rel="modulepreload" href="{{.assets.pocketbase}}">
+  <link rel="modulepreload" href="{{.assets.messages}}">
+  <script type="module" src="{{.assets.admin}}"></script>
 </head>
 <body>
   <div class="zen-provider site admin-site" data-paint="true" data-component-theme="brand-s1">

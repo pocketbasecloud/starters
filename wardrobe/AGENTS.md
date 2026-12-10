@@ -16,6 +16,16 @@ a clothing shop. Read this before changing it.
 - `pb_hooks/views/`: HTML templates (Go `html/template`): `layout.html`, `pages/`,
   `partials/` (pieces an htmx request gets back), `emails/`, `admin/` and the generated `icons.html`.
 - `pb_public/`: styles, htmx, the Zen design system (`zen.css` is generated) and the sample photos in `samples/`.
+- Link the shop's own CSS and JavaScript through `assets` in the template data (`{{.assets.style}}`, from
+  `lib/assets.js`), never as a bare `/style.css`: the hashed link is what `assets.pb.js` lets browsers keep for a year.
+  A new file in `pb_public` that pages load goes into `FILES` there. Modules import `/messages.js` and
+  `/pocketbase.es.mjs` by their plain names; the import map in `views/scripts.html` points those at the hashed links,
+  so add any new shared module to it too. htmx loads with `defer`: code that calls `htmx` runs from a module or an event.
+- `layout.html` prefetches shop pages when a link is hovered or touched (speculation rules). A page with data that must
+  be fresh goes in its exclusion list, or its links get `data-no-prefetch`; `shop.js` refreshes the cart count
+  on a prefetched or back/forward page.
+- Product photo links come from `imageUrl` in `views.js`: a WebP of 250 KB or less is sent as is, anything else
+  as a PocketBase thumbnail (PocketBase makes WebP thumbnails as PNG, which is far larger).
 - `pb_hooks/samples.pb.js`, `pb_hooks/lib/samples.js`, `pb_public/samples/`: sample photos only; safe to delete once the owner has real products.
 
 ## Rules that keep it safe

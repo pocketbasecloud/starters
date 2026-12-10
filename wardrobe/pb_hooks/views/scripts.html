@@ -1,0 +1,8 @@
+{{define "scripts"}}
+{{/* Shared by the shop and the admin. The import map sends the modules' own imports of
+     /messages.js and /pocketbase.es.mjs to their versioned links (lib/assets.js), which browsers
+     keep for a year; it must come before any module script. htmx is deferred so it no longer
+     holds up the page; deferred and module scripts still run in order, htmx first. */}}
+<script type="importmap">{"imports":{"/messages.js":"{{.assets.messages}}","/pocketbase.es.mjs":"{{.assets.pocketbase}}"}}</script>
+<script defer src="{{.assets.htmx}}"></script>
+{{end}}

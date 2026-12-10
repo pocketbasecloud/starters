@@ -20,7 +20,9 @@ Sign in at `/admin` with your PocketBase superuser email and password. Steps
    **Show in the shop** to put it on sale.
 3. **Sizes, colours and stock**: on a product, add each colour with its sizes
    and stock, then its photos, so the gallery switches when a buyer picks that
-   colour.
+   colour. Photos load fastest as WebP, about 1200 × 1500 px and under 250 KB:
+   the shop sends those as they are. Larger photos and JPEG or PNG are resized
+   by PocketBase instead (WebP comes out of that as PNG, several times bigger).
 4. **Checkout**: add your two [Stripe keys](#checkout), turn on
    [cash on delivery](#cash-on-delivery), or both. Until one of them is on the
    shop runs in demo mode, so you can try a purchase straight away. The keys,
@@ -236,6 +238,7 @@ Buyers pay with `4242 4242 4242 4242`, any future date and any CVC, and
 | `pb_public/style.css` | Layout and look of the shop and `/staff` |
 | `pb_public/shop.js` | The cart drawer, filters, the size check before *Add to cart*, and what is read out to screen readers |
 | `pb_public/admin.js`, `admin.css` | Sign-in, page changes and look of `/admin` |
+| `pb_hooks/assets.pb.js`, `lib/assets.js` | Speed: CSS and JavaScript are linked with a hash of their contents (`/style.css?v=…`) and browsers keep them for a year, getting a new link when a file changes; fonts and sample photos are kept for 30 days |
 
 The shipping, returns, size guide and privacy pages are written from your
 `settings`; edit their wording in `pb_hooks/views.js`. So are the three

@@ -4,6 +4,7 @@ const http = require(`${__hooks}/lib/http.js`);
 const orders = require(`${__hooks}/lib/orders.js`);
 const settings = require(`${__hooks}/lib/settings.js`);
 const sizes = require(`${__hooks}/lib/sizes.js`);
+const assets = require(`${__hooks}/lib/assets.js`);
 
 const VIEWS = `${__hooks}/views`;
 const PARTIALS = [
@@ -27,6 +28,7 @@ const PARTIALS = [
   "partials/newsletter.html",
   "partials/promises.html",
   "icons.html",
+  "scripts.html",
 ];
 const LIMIT = 60;
 const SORTS = {
@@ -69,8 +71,41 @@ function safeHex(value) {
   return /^#[0-9a-fA-F]{6}$/.test(value || "") ? value.toLowerCase() : FALLBACK_HEX;
 }
 
+// PocketBase turns WebP photos into PNG thumbnails, which are several times larger than the photo
+// itself: a 58 KB WebP becomes a 224 KB card and a 620 KB product photo. So a WebP photo that is
+// already small is sent as it is, at every size; it is then also one file in the browser's
+// cache instead of three. Bigger WebP photos and other formats keep their thumbnails.
+const SMALL_PHOTO = 250 * 1024;
+const HERO_IMAGE = "/samples/hero.webp";
+
+// Size in bytes of a stored file, kept in the app store (shared by all hook workers). File names
+// are unique and never reused, so a size never goes stale. -1 when it can't be read (not kept,
+// so the next page tries again).
+function storedSize(record, file) {
+  const key = `wardrobe.size.${record.baseFilesPath()}/${file}`;
+  const store = $app.store();
+  if (store.has(key)) return store.get(key);
+  let size = -1;
+  let fs = null;
+  try {
+    fs = $app.newFilesystem();
+    size = Number(fs.attributes(`${record.baseFilesPath()}/${file}`).size);
+  } catch {
+    size = -1;
+  } finally {
+    if (fs) fs.close();
+  }
+  if (size >= 0) store.set(key, size);
+  return size;
+}
+
 function imageUrl(record, file, thumb) {
-  return `/api/files/${record.collection().id}/${record.id}/${encodeURIComponent(file)}?thumb=${thumb}`;
+  const url = `/api/files/${record.collection().id}/${record.id}/${encodeURIComponent(file)}`;
+  if (/\.webp$/i.test(file)) {
+    const size = storedSize(record, file);
+    if (size > 0 && size <= SMALL_PHOTO) return url;
+  }
+  return `${url}?thumb=${thumb}`;
 }
 
 function shots(record, files) {
@@ -250,6 +285,7 @@ function page(e, name, meta, data) {
     nav: navCategories(),
     query: meta.query || "",
     policies: POLICY_LINKS,
+    assets: assets.links(),
   });
 }
 
@@ -582,8 +618,10 @@ module.exports = {
     return page(e, "home", { title: searching ? `Search: ${catalog.q} · ${siteName()}` : siteName(), description: store.tagline, query: catalog.q }, {
       catalog,
       searching,
-      hero: { image: "/samples/hero.webp", eyebrow: "New season", title: store.tagline || siteName() },
+      hero: { image: HERO_IMAGE, eyebrow: "New season", title: store.tagline || siteName() },
       tiles: searching ? [] : categoryTiles(),
+      // The hero photo is a CSS background, which the browser finds late; fetch it with the page.
+      preload: searching ? [] : [HERO_IMAGE],
     });
   },
 
