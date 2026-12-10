@@ -5,7 +5,7 @@
     <ul class="cart-lines">
       {{range .basket.lines}}
       <li class="cart-line">
-        <a class="cart-thumb" href="/products/{{.slug}}">{{if .thumb}}<img src="{{.thumb}}" alt="">{{else}}{{template "tile.html" .}}{{end}}</a>
+        <a class="cart-thumb" href="/products/{{.slug}}" tabindex="-1" aria-hidden="true">{{if .thumb}}<img src="{{.thumb}}" alt="">{{else}}{{template "tile.html" .}}{{end}}</a>
         <div class="cart-info">
           <a class="cart-name" href="/products/{{.slug}}">{{.name}}</a>
           <span class="muted"><span class="dot" style="--swatch: {{.hex}}" aria-hidden="true"></span> {{.color}} / {{.size}}</span>
@@ -13,12 +13,12 @@
           {{if .short}}<span class="stock-warning">{{if .stock}}Only {{.stock}} left. Lower the quantity to check out.{{else}}Sold out. Remove it to check out.{{end}}</span>{{end}}
         </div>
         <div class="qty qty-sm">
-          <button type="button" class="qty-btn" aria-label="Decrease quantity" hx-patch="/cart/items/{{.variant}}" hx-vals='{"quantity": "{{.minus}}"}' hx-target="#cart" hx-swap="outerHTML">{{template "icon-minus"}}</button>
+          <button type="button" class="qty-btn" id="cart-minus-{{.variant}}" aria-label="One fewer {{.name}}, {{.color}} / {{.size}}" {{if le .quantity 1}}disabled{{end}} data-announce="{{.name}}, {{.color}} / {{.size}}: {{.minus}} in your cart." hx-patch="/cart/items/{{.variant}}" hx-vals='{"quantity": "{{.minus}}"}' hx-target="#cart" hx-swap="outerHTML">{{template "icon-minus"}}</button>
           <span class="qty-value">{{.quantity}}</span>
-          <button type="button" class="qty-btn" aria-label="Increase quantity" {{if not .canAdd}}disabled{{end}} hx-patch="/cart/items/{{.variant}}" hx-vals='{"quantity": "{{.plus}}"}' hx-target="#cart" hx-swap="outerHTML">{{template "icon-plus"}}</button>
+          <button type="button" class="qty-btn" id="cart-plus-{{.variant}}" aria-label="One more {{.name}}, {{.color}} / {{.size}}" {{if not .canAdd}}disabled{{end}} data-announce="{{.name}}, {{.color}} / {{.size}}: {{.plus}} in your cart." hx-patch="/cart/items/{{.variant}}" hx-vals='{"quantity": "{{.plus}}"}' hx-target="#cart" hx-swap="outerHTML">{{template "icon-plus"}}</button>
         </div>
         <span class="cart-total">{{.lineTotal}}</span>
-        <button type="button" class="icon-button" aria-label="Remove {{.name}} {{.color}} {{.size}}" hx-patch="/cart/items/{{.variant}}" hx-vals='{"quantity": "0"}' hx-target="#cart" hx-swap="outerHTML">{{template "icon-trash"}}</button>
+        <button type="button" class="icon-button" id="cart-remove-{{.variant}}" aria-label="Remove {{.name}}, {{.color}} / {{.size}}" data-announce="Removed {{.name}}, {{.color}} / {{.size}}." hx-patch="/cart/items/{{.variant}}" hx-vals='{"quantity": "0"}' hx-target="#cart" hx-swap="outerHTML">{{template "icon-trash"}}</button>
       </li>
       {{end}}
     </ul>
@@ -27,19 +27,24 @@
     <h2>Order summary</h2>
     <div class="summary-line"><span>Items ({{.basket.count}})</span><span>{{.basket.subtotal}}</span></div>
     <div class="summary-line"><span>Shipping</span><span>{{.basket.shipping}}</span></div>
-    <div class="summary-line summary-total"><span>Total</span><strong>{{.basket.total}}</strong></div>
+    <div class="summary-line summary-total"><span>Total</span><strong data-sum="Total">{{.basket.total}}</strong></div>
     <p class="muted small">Prices include taxes where applicable. Your items are held for 30 minutes while you pay.</p>
     <div id="cart-error"></div>
+    {{if and .cart.page (not .basket.blocked)}}
+    <a class="btn btn-dark btn-block" href="/checkout">{{template "icon-lock"}} Check out</a>
+    {{else}}
     <form hx-post="/checkout" hx-disabled-elt="find button">
       {{template "honeypot.html"}}
-      <button type="submit" class="btn btn-dark btn-block" {{if .basket.blocked}}disabled{{end}}>{{template "icon-lock"}} Check out securely</button>
+      <button type="submit" class="btn btn-dark btn-block" {{if .basket.blocked}}disabled{{end}}>{{template "icon-lock"}} Check out{{if not .cart.page}} securely{{end}}</button>
     </form>
-    <p class="pay-note">Visa · Mastercard · Amex · Apple Pay · Google Pay</p>
+    {{end}}
+    <p class="pay-note">{{if .payments.cod}}{{if .payments.stripe}}Card or cash on delivery{{else}}Cash on delivery{{end}}{{else}}Visa · Mastercard · Amex · Apple Pay · Google Pay{{end}}</p>
   </aside>
   {{else}}
   <section class="empty">
-    <h3>Your cart is empty</h3>
-    <p><a href="/#shop">Browse the shop</a> and add something you like.</p>
+    <h2>Your cart is empty</h2>
+    <p>Find something you like and it will wait for you here.</p>
+    <a class="btn btn-dark" href="/#shop">Continue shopping</a>
   </section>
   {{end}}
 </div>

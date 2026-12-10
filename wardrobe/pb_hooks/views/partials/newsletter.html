@@ -1,8 +1,8 @@
 {{$done := false}}{{$invalid := false}}{{if .state}}{{if eq .state "done"}}{{$done = true}}{{end}}{{if eq .state "invalid"}}{{$invalid = true}}{{end}}{{end}}
-{{if $done}}<p class="news-done" id="newsletter">{{template "icon-check-circle"}}<span>You're on the list. Thanks!</span></p>{{else}}<form class="news-form" id="newsletter" hx-post="/newsletter" hx-target="this" hx-swap="outerHTML">
+{{if $done}}<p class="news-done" id="newsletter" role="status" tabindex="-1" autofocus>{{template "icon-check-circle"}}<span>You're on the list. Thanks!</span></p>{{else}}<form class="news-form" id="newsletter" novalidate hx-post="/newsletter" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button">
   {{template "honeypot.html"}}
   <label class="zen-visually-hidden" for="news-email">Email</label>
-  <input id="news-email" type="email" name="email" required placeholder="Email address" autocomplete="email">
+  <input id="news-email" type="email" name="email" required placeholder="Email address" autocomplete="email"{{if $invalid}}{{with .typed}} value="{{.}}"{{end}} aria-invalid="true" aria-describedby="news-error" autofocus{{end}}>
   <button type="submit" class="btn btn-dark">Subscribe</button>
-  {{if $invalid}}<p class="news-error">Enter a valid email address.</p>{{end}}
+  {{if $invalid}}<p class="news-error" id="news-error" role="alert">{{template "icon-alert"}}<span>Enter a valid email address, such as name@example.com.</span></p>{{end}}
 </form>{{end}}

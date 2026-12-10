@@ -1,0 +1,35 @@
+<section class="zen-card panel" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+  <div class="panel-head" id="variants-head">
+    <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Colours, sizes and stock</h2>
+    <span class="zen-text zen-type-body-small-regular" data-tone="light">{{.total}} in stock</span>
+  </div>
+  <p class="hint">Changes save as you leave a field. Checkout holds stock while a buyer pays and puts it back if they don't.</p>
+  <div id="variants-error" class="error-slot"></div>
+  {{if .variants}}
+  <div class="zen-table admin-table variant-table">
+    <table class="zen-table__table" aria-label="Variants">
+      <thead><tr>
+        <th scope="col" class="zen-table__header" data-align="left"><span class="zen-table__head"><span class="zen-table__label zen-type-all-caps-s">Colour</span></span></th>
+        <th scope="col" class="zen-table__header" data-align="left"><span class="zen-table__head"><span class="zen-table__label zen-type-all-caps-s">Size</span></span></th>
+        <th scope="col" class="zen-table__header hide-sm" data-align="left"><span class="zen-table__head"><span class="zen-table__label zen-type-all-caps-s">SKU</span></span></th>
+        <th scope="col" class="zen-table__header" data-align="right"><span class="zen-table__head"><span class="zen-table__label zen-type-all-caps-s">Stock</span></span></th>
+        <th scope="col" class="zen-table__header" data-align="right"><span class="zen-visually-hidden">Delete</span></th>
+      </tr></thead>
+      <tbody>{{range .variants}}{{template "variant-row.html" .}}{{end}}</tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="zen-text zen-type-body-base-regular empty-line" data-tone="light">No sizes yet. Add a colour and its sizes below.</p>
+  {{end}}
+  <form class="variant-add" hx-post="/admin/products/{{.product.id}}/variants" hx-target="#variants" hx-disabled-elt="find button">
+    <h3 class="zen-text zen-type-body-base-bold" data-tone="strongest">Add a colour or sizes</h3>
+    <div class="variant-add-fields">
+      <label class="field swatch-field"><span>Swatch</span><input type="color" name="color_hex" value="#1d1d1f"></label>
+      <label class="field"><span>Colour</span><input name="color" maxlength="40" required placeholder="Navy" list="variant-colors"></label>
+      <label class="field grow"><span>Sizes</span><input name="sizes" required placeholder="S, M, L, XL"></label>
+      <label class="field"><span>Stock each</span><input name="stock" type="number" min="0" max="100000" step="1" value="0"></label>
+      <button type="submit" class="zen-button" data-size="md" data-appearance="main" data-level="primary" data-variant="primary"><span class="zen-button__icon" aria-hidden="true">{{template "icon-plus"}}</span><span class="zen-button__label zen-type-button-label-m">Add</span></button>
+    </div>
+    <datalist id="variant-colors">{{range .variants}}<option value="{{.color}}"></option>{{end}}</datalist>
+  </form>
+</div></section>

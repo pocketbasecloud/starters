@@ -1,0 +1,39 @@
+<title>{{.title}} · {{.site}} admin</title>
+<header class="admin-head">
+  <div>
+    <h1 class="zen-text zen-heading zen-type-heading-1" data-tone="strongest">Orders</h1>
+    <p class="zen-text zen-type-body-base-regular" data-tone="base">Card orders show up as soon as Stripe confirms them; cash-on-delivery orders as soon as the buyer places them.</p>
+  </div>
+</header>
+
+<div class="zen-card panel" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+  <div class="admin-toolbar">
+    <nav class="zen-segmented" data-level="secondary" data-size="medium" aria-label="Filter by status">
+      {{range .segments}}<a class="zen-segmented__item" data-size="medium" data-state="default" data-selected="{{.selected}}" {{if .selected}}aria-current="true"{{end}} href="{{.href}}"><span class="zen-segmented__label zen-type-body-base-bold">{{.label}}</span></a>{{end}}
+    </nav>
+    <form class="admin-filter" action="/admin/orders" method="get" role="search">
+      {{if .status}}<input type="hidden" name="status" value="{{.status}}">{{end}}
+      <label class="field field-inline"><span class="zen-visually-hidden">Payment</span>
+        <select name="payment" data-submit-on-change>{{range .paymentFilters}}<option value="{{.value}}" {{if .selected}}selected{{end}}>{{.label}}</option>{{end}}</select>
+      </label>
+      <label class="field field-inline field-search"><span class="zen-visually-hidden">Search orders</span>
+        <input type="search" name="q" value="{{.q}}" placeholder="Order #, name, email or phone">
+      </label>
+    </form>
+  </div>
+  {{if .rows}}
+  {{template "order-table" .rows}}
+  <div class="pager">
+    <span class="zen-text zen-type-body-small-regular" data-tone="light">Showing {{.from}}–{{.to}}</span>
+    <span class="pager-links">
+      {{if .prev}}<a class="zen-button" data-size="sm" data-appearance="main" data-level="secondary" data-variant="secondary" href="{{.prev}}"><span class="zen-button__label zen-type-button-label-s">Newer</span></a>{{end}}
+      {{if .next}}<a class="zen-button" data-size="sm" data-appearance="main" data-level="secondary" data-variant="secondary" href="{{.next}}"><span class="zen-button__label zen-type-button-label-s">Older</span></a>{{end}}
+    </span>
+  </div>
+  {{else}}
+  <section class="zen-empty-state"><div class="zen-empty-state__body"><div class="zen-empty-state__content">
+    <h3 class="zen-empty-state__title zen-type-heading-4">{{if .filtered}}No orders match{{else}}No orders yet{{end}}</h3>
+    <p class="zen-empty-state__caption zen-type-body-base-regular">{{if .filtered}}Try another filter, or <a href="/admin/orders">show all orders</a>.{{else}}They show up here once a buyer pays by card or places a cash-on-delivery order.{{end}}</p>
+  </div></div></section>
+  {{end}}
+</div></div>

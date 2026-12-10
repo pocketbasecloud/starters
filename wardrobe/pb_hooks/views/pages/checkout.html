@@ -1,0 +1,80 @@
+{{define "content"}}
+<div class="wrap checkout-page" id="checkout">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/cart">Cart</a><span aria-hidden="true">/</span><span aria-current="page">Checkout</span></nav>
+  <div class="checkout-head">
+    <h1 class="page-title">Checkout</h1>
+  </div>
+  <div class="checkout-grid">
+    <form id="checkout-form" class="order-card checkout-form" hx-post="/checkout" hx-disabled-elt="find button[type=submit]" novalidate data-check>
+      {{template "honeypot.html"}}
+      <h2>Payment</h2>
+      {{if .stripe}}
+      <div class="pay-options" role="radiogroup" aria-label="Payment">
+        <label class="pay-option">
+          <input type="radio" name="payment" value="stripe" checked>
+          <span class="pay-option-text"><strong>Card</strong><span class="muted">Visa, Mastercard, Amex, Apple Pay or Google Pay. You enter your card and address on Stripe's secure page.</span></span>
+          {{template "icon-lock"}}
+        </label>
+        <label class="pay-option">
+          <input type="radio" name="payment" value="cod" {{if not .cod.ok}}disabled{{end}}>
+          <span class="pay-option-text"><strong>Cash on delivery</strong><span class="muted">{{if .cod.ok}}Pay the courier in cash when your order arrives.{{with .cod.fee}} Adds a {{.}} cash fee.{{end}}{{else}}{{.cod.reason}}{{end}}</span></span>
+          {{template "icon-truck"}}
+        </label>
+      </div>
+      {{else if .cod.ok}}
+      <input type="hidden" name="payment" value="cod">
+      <p class="pay-only">{{template "icon-truck"}}<span><strong>Cash on delivery.</strong> Pay the courier {{.cod.total}} in cash when your order arrives{{with .cod.fee}}, including a {{.}} cash fee{{end}}.</span></p>
+      {{else}}
+      <p class="pay-only is-blocked" id="cod-blocked">{{template "icon-alert"}}<span>{{.cod.reason}} <a href="/cart">Update your cart</a> to place this order.</span></p>
+      {{end}}
+      {{/* For cash on delivery only. Disabled (and hidden) while Card is chosen, so its required fields don't block the card checkout. */}}
+      <fieldset class="cod-details" {{if or .stripe (not .cod.ok)}}disabled{{end}}>
+        {{with .cod.note}}<p class="cod-note"><strong>Note from the shop:</strong> {{.}}</p>{{end}}
+        <h2>Contact</h2>
+        <label class="checkout-field"><span>Full name</span><input name="name" required maxlength="200" autocomplete="name" data-error="Enter your full name."></label>
+        <div class="checkout-row">
+          <label class="checkout-field"><span>Phone</span><input type="tel" name="phone" required maxlength="40" autocomplete="tel" inputmode="tel" data-error="Enter a phone number the courier can call, such as +1 555 010 0199."></label>
+          <label class="checkout-field"><span>Email</span><input type="email" name="email" required maxlength="254" autocomplete="email" data-error="Enter an email address, such as alex@example.com."></label>
+        </div>
+        <h2>Delivery address</h2>
+        <label class="checkout-field"><span>Street and number</span><input name="line1" required maxlength="200" autocomplete="address-line1" data-error="Enter the street and number to deliver to."></label>
+        <div class="checkout-row">
+          <label class="checkout-field"><span>City</span><input name="city" required maxlength="100" autocomplete="address-level2" data-error="Enter the city to deliver to."></label>
+          <label class="checkout-field"><span>Postal code</span><input name="postal_code" maxlength="20" autocomplete="postal-code"></label>
+        </div>
+        {{if .shipping}}
+        <label class="checkout-field"><span>Country</span>
+          <select name="country" autocomplete="country" {{if .cod.only}}aria-describedby="cod-countries"{{end}}>{{range .countries}}<option value="{{.code}}" {{if .selected}}selected{{end}}>{{.name}}</option>{{end}}</select>
+        </label>
+        {{with .cod.only}}<p class="muted small" id="cod-countries">We take cash on delivery in {{.}}{{if $.stripe}}. For anywhere else, pay by card{{end}}.</p>{{end}}
+        {{end}}
+        <p class="muted small">We send your order confirmation to this email, and the courier calls this number if they can't find you.</p>
+      </fieldset>
+      <button type="submit" class="btn btn-dark btn-block" data-card-label="Continue to payment · {{.basket.total}}" data-cod-label="Place order · {{.cod.total}}" {{if or .basket.blocked (and (not .stripe) (not .cod.ok))}}disabled{{end}}{{if and (not .stripe) (not .cod.ok)}} aria-describedby="cod-blocked"{{end}}>
+        <span class="checkout-label">{{if .stripe}}Continue to payment · {{.basket.total}}{{else}}Place order · {{.cod.total}}{{end}}</span>
+      </button>
+      {{/* Below the button, so a message never pushes it under a second click. */}}
+      <div id="checkout-error" class="error-slot"></div>
+      <a class="link-button checkout-back" href="/cart">{{template "icon-arrow-left"}} Back to cart</a>
+    </form>
+    <aside class="order-card summary-card">
+      <details class="summary-fold" open>
+      <summary><h2>Order summary</h2><span class="summary-fold-hint"><span class="summary-fold-total" data-card-total="{{.basket.total}}" data-cod-total="{{.cod.total}}">{{if .stripe}}{{.basket.total}}{{else}}{{.cod.total}}{{end}}</span>{{template "icon-chevron-down"}}</span></summary>
+      <div class="summary-body">
+      <ul class="order-items">
+        {{range .basket.lines}}<li>
+          <span class="order-thumb">{{if .thumb}}<img src="{{.thumb}}" alt="">{{end}}<span class="order-qty">{{.quantity}}</span></span>
+          <span class="order-item-name">{{.name}}<span class="muted">{{.color}} / {{.size}}</span>{{if .short}}<span class="stock-warning">{{if .stock}}Only {{.stock}} left{{else}}Sold out{{end}}. <a href="/cart">Update your cart</a></span>{{end}}</span>
+          <span>{{.lineTotal}}</span>
+        </li>{{end}}
+      </ul>
+      <div class="summary-line"><span>Subtotal</span><span>{{.basket.subtotal}}</span></div>
+      <div class="summary-line"><span>Shipping</span><span>{{.basket.shipping}}</span></div>
+      {{with .cod.fee}}<div class="summary-line" data-cod-only {{if $.stripe}}hidden{{end}}><span>Cash on delivery fee</span><span>{{.}}</span></div>{{end}}
+      <div class="summary-line summary-total"><span>Total</span><strong data-card-total="{{.basket.total}}" data-cod-total="{{.cod.total}}">{{if .stripe}}{{.basket.total}}{{else}}{{.cod.total}}{{end}}</strong></div>
+      </div>
+      </details>
+    </aside>
+  </div>
+</div>
+{{end}}

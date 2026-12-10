@@ -1,7 +1,10 @@
 const audit = require(`${__hooks}/lib/audit.js`);
 
-const STATUSES = ["pending", "paid", "fulfilled", "cancelled"];
+const STATUSES = ["pending", "paid", "confirmed", "fulfilled", "cancelled"];
+// What staff can move an order to, by how it is paid. A card order is "paid" once Stripe says so;
+// a cash-on-delivery order is "confirmed" until it ships, and its cash is tracked on its own (`collected`).
 const STAFF_STATUSES = ["paid", "fulfilled", "cancelled"];
+const COD_STATUSES = ["confirmed", "fulfilled", "cancelled"];
 const ID = /^[a-z0-9]{15}$/;
 // Stripe lets a checkout live for at least 30 minutes; after this the cron reconciles it.
 const STALE_MINUTES = 45;
@@ -14,10 +17,19 @@ function label(variant) {
   return `${variant.getString("color")} / ${variant.getString("size")}`;
 }
 
-// Reserves stock and creates a pending order in one transaction, so two buyers
-// can never take the last shirt at the same time. Returns { order } or { shortages }.
-// A demo order (see lib/demo.js) is flagged in the same transaction.
-function createPending(lines, store, options) {
+function isCod(order) {
+  return order.getString("payment") === "cod";
+}
+
+function statusesFor(order) {
+  return isCod(order) ? COD_STATUSES : STAFF_STATUSES;
+}
+
+// Reserves stock and creates an order in one transaction, so two buyers can never take
+// the last shirt at the same time. `prepare(txApp, order)` sets the order's status and
+// details before it is saved, and `placed(txApp, order)`, if given, runs once it is.
+// Returns { order, lines } or { shortages }.
+function reserve(lines, store, prepare, placed) {
   const settings = require(`${__hooks}/lib/settings.js`);
   let result = { order: null, shortages: [] };
   $app.runInTransaction((txApp) => {
@@ -47,12 +59,11 @@ function createPending(lines, store, options) {
     const subtotal = fresh.reduce((sum, line) => sum + line.price * line.quantity, 0);
     const shipping = settings.shippingFor(subtotal, store);
     const order = new Record(txApp.findCollectionByNameOrId("orders"));
-    order.set("status", "pending");
     order.set("currency", store.currency);
     order.set("subtotal", subtotal);
     order.set("shipping", shipping);
     order.set("total", subtotal + shipping);
-    if (options && options.demo) order.set("demo", true);
+    prepare(txApp, order);
     txApp.save(order);
 
     const items = txApp.findCollectionByNameOrId("order_items");
@@ -71,10 +82,42 @@ function createPending(lines, store, options) {
       item.set("quantity", line.quantity);
       txApp.save(item);
     }
+    if (placed) placed(txApp, order);
     result.order = order;
     result.lines = fresh;
   });
   return result;
+}
+
+// A card checkout: the order waits as "pending" while the buyer pays on Stripe.
+// A demo order (see lib/demo.js) is flagged in the same transaction.
+function createPending(lines, store, options) {
+  return reserve(lines, store, (txApp, order) => {
+    order.set("status", "pending");
+    order.set("payment", "stripe");
+    if (options && options.demo) order.set("demo", true);
+  });
+}
+
+// Cash on delivery: the order is placed at once ("confirmed") and its stock stays held
+// until it ships or is cancelled. Nothing is paid yet; see collect(). The shop's cash fee,
+// if any, is added to the total.
+function placeCod(lines, store, buyer) {
+  const buyers = require(`${__hooks}/lib/buyer.js`);
+  return reserve(lines, store, (txApp, order) => {
+    const fee = Math.max(0, store.cod_fee || 0);
+    order.set("cod_fee", fee);
+    order.set("total", order.getInt("total") + fee);
+    order.set("status", "confirmed");
+    order.set("payment", "cod");
+    order.set("customer", upsertCustomer(txApp, buyer.email, buyer.name).id);
+    order.set("email", buyer.email);
+    order.set("name", buyer.name);
+    order.set("phone", buyer.phone);
+    order.set("ship_to", buyers.shipTo(buyer, true));
+  }, (txApp, order) => {
+    audit.record(txApp, { actor: buyer.email, action: "order.placed", target: `orders/${order.id}`, detail: `Order ${number(order)} placed, cash on delivery` });
+  });
 }
 
 function itemsOf(app, order) {
@@ -283,7 +326,7 @@ function reconcile() {
 
 // Errors are collected inside the transaction and thrown after it, so the API sees a clean 400/404.
 function setStatus(orderId, status, actor) {
-  if (!STAFF_STATUSES.includes(status)) throw new BadRequestError("Choose paid, fulfilled or cancelled");
+  if (!STATUSES.includes(status) || status === "pending") throw new BadRequestError("Choose paid, confirmed, fulfilled or cancelled");
   if (!ID.test(orderId || "")) throw new NotFoundError("Order not found");
   let problem = "";
   let missing = false;
@@ -306,14 +349,63 @@ function setStatus(orderId, status, actor) {
       problem = "A cancelled order stays cancelled";
       return;
     }
+    if (!statusesFor(order).includes(status)) {
+      problem = isCod(order) ? "A cash-on-delivery order is confirmed, fulfilled or cancelled. Mark its cash collected instead." : "A card order is paid, fulfilled or cancelled";
+      return;
+    }
     order.set("status", status);
     txApp.save(order);
     let detail = `Order ${number(order)}: ${previous} → ${status}`;
-    if (status === "cancelled" && previous === "paid") {
-      releaseStock(txApp, order);
-      detail += order.getBool("demo") ? "; stock returned. A demo order took no money, so there is nothing to refund." : "; stock returned. Refund the payment in Stripe.";
+    if (status === "cancelled") {
+      // Stock goes back only if the order hadn't shipped; a parcel that comes back is restocked by hand.
+      if (previous === "fulfilled") detail += ". It had shipped, so its stock wasn't returned: restock it if the parcel comes back.";
+      else {
+        releaseStock(txApp, order);
+        detail += "; stock returned.";
+      }
+      if (order.getBool("demo")) detail += " A demo order took no money, so there is nothing to refund.";
+      else if (isCod(order)) detail += order.getString("collected") ? " Its cash was collected: give it back to the buyer." : " No cash was collected.";
+      else detail += " Refund the payment in Stripe.";
     }
     audit.record(txApp, { actor, action: `order.${status}`, target: `orders/${order.id}`, detail });
+  });
+  if (missing) throw new NotFoundError("Order not found");
+  if (problem) throw new BadRequestError(problem);
+  return $app.findRecordById("orders", orderId);
+}
+
+// Records that the courier handed over the cash for a cash-on-delivery order, or undoes it.
+function collect(orderId, collected, actor) {
+  if (!ID.test(orderId || "")) throw new NotFoundError("Order not found");
+  let problem = "";
+  let missing = false;
+  $app.runInTransaction((txApp) => {
+    let order;
+    try {
+      order = txApp.findRecordById("orders", orderId);
+    } catch {
+      missing = true;
+      return;
+    }
+    if (!isCod(order)) {
+      problem = "Only a cash-on-delivery order has cash to collect";
+      return;
+    }
+    if (order.getString("status") === "cancelled") {
+      problem = "This order was cancelled";
+      return;
+    }
+    if (!!order.getString("collected") === collected) return;
+    order.set("collected", collected ? new DateTime() : "");
+    txApp.save(order);
+    audit.record(txApp, {
+      actor,
+      action: collected ? "order.collected" : "order.uncollected",
+      target: `orders/${order.id}`,
+      detail: collected
+        ? `Cash for order ${number(order)} collected`
+        : `Order ${number(order)}: cash marked as not collected`,
+    });
   });
   if (missing) throw new NotFoundError("Order not found");
   if (problem) throw new BadRequestError(problem);
@@ -345,4 +437,4 @@ function setStock(variantId, value, actor) {
   return $app.findRecordById("variants", variantId);
 }
 
-module.exports = { STATUSES, STAFF_STATUSES, number, itemsOf, createPending, cancel, abandon, applyStripeEvent, reconcile, setStatus, setStock };
+module.exports = { STATUSES, STAFF_STATUSES, COD_STATUSES, number, isCod, statusesFor, itemsOf, createPending, placeCod, cancel, abandon, applyStripeEvent, reconcile, setStatus, collect, setStock };

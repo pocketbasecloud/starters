@@ -1,0 +1,62 @@
+<title>{{.title}} · {{.site}} admin</title>
+<header class="admin-head">
+  <div>
+    <h1 class="zen-text zen-heading zen-type-heading-1" data-tone="strongest">Overview</h1>
+    <p class="zen-text zen-type-body-base-regular" data-tone="base">How the shop is doing and what needs you today.</p>
+  </div>
+</header>
+
+{{if .payments.demo}}
+<div class="zen-inline-message admin-banner" data-tone="warning" role="note"><div class="zen-inline-message__container"><span class="zen-inline-message__icon" aria-hidden="true">{{template "icon-alert"}}</span><div class="zen-inline-message__content"><div class="zen-inline-message__text"><span class="zen-inline-message__caption zen-type-body-small-regular"><strong>Demo mode.</strong> The shop has no way to take money yet, so its checkout is a demo. Turn on cash on delivery, or connect Stripe to take cards, in <a href="/admin/settings">Settings</a>.</span></div></div></div></div>
+{{else if not (or .payments.stripe .payments.cod)}}
+<div class="zen-inline-message admin-banner" data-tone="warning" role="note"><div class="zen-inline-message__container"><span class="zen-inline-message__icon" aria-hidden="true">{{template "icon-alert"}}</span><div class="zen-inline-message__content"><div class="zen-inline-message__text"><span class="zen-inline-message__caption zen-type-body-small-regular"><strong>Checkout is off.</strong> {{if .payments.cardOff}}Turn card or cash on delivery back on in <a href="/admin/settings">Settings</a>.{{else}}Turn on cash on delivery, or connect Stripe to take cards, in <a href="/admin/settings">Settings</a>.{{end}}</span></div></div></div></div>
+{{end}}
+
+<div class="metrics">
+  {{range .metrics}}
+  <a class="zen-card zen-metric-card metric" data-tone="shadow" data-spacing="medium" href="{{.href}}"><div class="zen-card__content"><div class="zen-metric" data-size="xlarge" data-layout="stacked"><div class="zen-metric__contents"><div class="zen-metric__content">
+    <span class="zen-metric__label zen-type-body-base-regular">{{.label}}</span>
+    <span class="zen-metric__value zen-type-display-4">{{.value}}</span>
+    <span class="metric-note zen-type-body-small-regular{{if .note.up}} is-up{{end}}{{if .note.down}} is-down{{end}}">{{if .note.up}}▲ {{else if .note.down}}▼ {{end}}{{.note.text}}</span>
+  </div></div></div></div></a>
+  {{end}}
+</div>
+
+<div class="admin-columns">
+  <section class="zen-card panel" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+    <div class="panel-head">
+      <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Latest orders</h2>
+      <a class="zen-link zen-type-body-small-medium" data-tone="hyperlink" data-underline="hover" href="/admin/orders">All orders</a>
+    </div>
+    {{if .recent}}{{template "order-table" .recent}}{{else}}
+    <p class="zen-text zen-type-body-base-regular empty-line" data-tone="light">No orders yet. They show up here once a buyer pays by card or places a cash-on-delivery order.</p>
+    {{end}}
+  </div></section>
+
+  <div class="admin-stack">
+    <section class="zen-card panel" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+      <div class="panel-head">
+        <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Payments</h2>
+        <a class="zen-link zen-type-body-small-medium" data-tone="hyperlink" data-underline="hover" href="/admin/settings">Settings</a>
+      </div>
+      <ul class="checklist">
+        <li class="{{if .payments.stripe}}is-on{{end}}">{{if .payments.stripe}}{{template "icon-check-circle"}}{{else}}{{template "icon-close"}}{{end}}<span><strong>Card (Stripe)</strong>{{if .payments.stripe}}<span class="muted">On, {{.payments.stripeMode}} mode{{if not .payments.webhook}}. Set up the webhook in <a href="/admin/settings">Settings</a> so orders confirm at once.{{end}}</span>{{else if .payments.cardOff}}<span class="muted">Off in <a href="/admin/settings">Settings</a>. The key is kept.</span>{{else}}<span class="muted">Not connected. Connect Stripe in <a href="/admin/settings">Settings</a> to take cards.</span>{{end}}</span></li>
+        <li class="{{if .payments.cod}}is-on{{end}}">{{if .payments.cod}}{{template "icon-check-circle"}}{{else}}{{template "icon-close"}}{{end}}<span><strong>Cash on delivery</strong><span class="muted">{{if .payments.cod}}On. Buyers give a phone and address; you collect the cash.{{else}}Off. Turn it on in Settings.{{end}}</span></span></li>
+        <li class="{{if .payments.mail}}is-on{{end}}">{{if .payments.mail}}{{template "icon-check-circle"}}{{else}}{{template "icon-close"}}{{end}}<span><strong>Order emails</strong><span class="muted">{{if .payments.mail}}Sent through {{.payments.mail}}.{{else}}SMTP is off. Set it up in <a href="/_/#/settings/mail" target="_blank" rel="noopener">PocketBase mail settings</a>.{{end}}</span></span></li>
+      </ul>
+      {{if .demos}}<p class="zen-text zen-type-body-small-regular" data-tone="base">{{.demos}} in the list took no money. <a href="/admin/orders?payment=demo">See them</a>; delete them in PocketBase before you launch.</p>{{end}}
+    </div></section>
+
+    <section class="zen-card panel" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+      <div class="panel-head">
+        <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Low stock</h2>
+        <span class="zen-text zen-type-body-small-regular" data-tone="light">{{.lowLevel}} or fewer left</span>
+      </div>
+      {{if .low}}
+      <ul class="low-list">
+        {{range .low}}<li><span class="dot" style="--swatch: {{.hex}}" aria-hidden="true"></span><a href="/admin/products/{{.product}}#variants">{{.name}}</a><span class="muted">{{.option}}</span><span class="zen-badge" data-size="small" data-tone="{{.tone}}" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">{{if .stock}}{{.stock}} left{{else}}Sold out{{end}}</span></span></li>{{end}}
+      </ul>
+      {{else}}<p class="zen-text zen-type-body-base-regular empty-line" data-tone="light">Every size is well stocked.</p>{{end}}
+    </div></section>
+  </div>
+</div>

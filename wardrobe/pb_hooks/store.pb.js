@@ -17,7 +17,7 @@ routerAdd("GET", "/shop/catalog", (e) => {
 routerAdd("GET", "/products/{slug}", (e) => {
   const views = require(`${__hooks}/views.js`);
   const html = views.product(e, e.request.pathValue("slug"), e.request.url.query().get("color"));
-  return html === null ? e.html(404, views.notFound(e)) : e.html(200, html);
+  return html === null ? e.html(404, views.notFound(e, "product")) : e.html(200, html);
 });
 
 // The size and colour picker; an htmx request swaps it when a colour is chosen.
@@ -54,8 +54,9 @@ routerAdd("POST", "/newsletter", (e) => {
   const http = require(`${__hooks}/lib/http.js`);
   const body = e.requestInfo().body;
   if (http.isBot(body)) return e.html(200, views.newsletter("done"));
-  const email = String(body.email || "").trim().toLowerCase().slice(0, 254);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return e.html(422, views.newsletter("invalid"));
+  const typed = String(body.email || "").trim().slice(0, 254);
+  const email = typed.toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return e.html(422, views.newsletter("invalid", typed));
   try {
     $app.findFirstRecordByData("subscribers", "email", email);
   } catch {
@@ -64,4 +65,16 @@ routerAdd("POST", "/newsletter", (e) => {
     $app.save(record);
   }
   return e.html(200, views.newsletter("done"));
+});
+
+// A mistyped address that a browser opens gets the shop's own "not found" page instead of the
+// file server's JSON. Only the file server's catch-all route is touched; the API is not.
+routerUse((e) => {
+  if (e.request.pattern !== "GET /{path...}" || !(e.request.header.get("Accept") || "").includes("text/html")) return e.next();
+  try {
+    return e.next();
+  } catch (err) {
+    if (err?.value?.status !== 404) throw err;
+    return e.html(404, require(`${__hooks}/views.js`).notFound(e));
+  }
 });

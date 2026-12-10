@@ -1,0 +1,95 @@
+{{with .order}}
+<header class="admin-head">
+  <div>
+    <h1 class="zen-text zen-heading zen-type-heading-1" data-tone="strongest">Order #{{.number}}</h1>
+    <p class="zen-text zen-type-body-base-regular" data-tone="base">Placed {{.when}} · {{.payment}}</p>
+  </div>
+  <div class="head-badges">
+    <span class="zen-badge" data-size="small" data-tone="{{.tone}}" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">{{.label}}</span></span>
+    {{template "payment-badge" .}}
+  </div>
+</header>
+{{end}}
+<div id="order-error" class="error-slot"></div>
+{{with .order}}
+<div class="admin-columns">
+  <section class="zen-card panel" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+    <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Items</h2>
+    <ul class="order-items admin-items">
+      {{range .items}}<li>
+        <span class="order-thumb">{{if .image}}<img src="{{.image}}" alt="">{{end}}<span class="order-qty">{{.quantity}}</span></span>
+        <span class="order-item-name">{{.name}}<span class="muted">{{.option}}{{if .sku}} · {{.sku}}{{end}}</span></span>
+        <span>{{.total}}</span>
+      </li>{{end}}
+    </ul>
+    <div class="totals">
+      <div class="summary-line"><span>Subtotal</span><span>{{.subtotal}}</span></div>
+      <div class="summary-line"><span>Shipping</span><span>{{.shipping}}</span></div>
+      {{with .codFee}}<div class="summary-line"><span>Cash on delivery fee</span><span>{{.}}</span></div>{{end}}
+      <div class="summary-line summary-total"><span>Total</span><strong>{{.total}}</strong></div>
+    </div>
+  </div></section>
+
+  <div class="admin-stack">
+    <section class="zen-card panel" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+      <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Status</h2>
+      {{if .demo}}<p class="hint">Placed in demo mode: no money was taken and nothing should ship.</p>{{end}}
+      {{if eq .status "pending"}}
+      <p class="hint">The buyer is paying on Stripe and the stock is held. If they don't finish, it goes back on the shelf within 45 minutes.</p>
+      {{else if .canChange}}
+      <label class="field"><span>Order status</span>
+        <select name="status" hx-patch="/admin/orders/{{.id}}" hx-trigger="change" hx-target="#order-panel" hx-disabled-elt="this"
+          data-confirm-title="Cancel order #{{.number}}?" data-confirm-yes="Cancel order" data-confirm-no="Keep order"
+          hx-confirm="{{if .cod}}Any stock that hasn't shipped goes back on the shelf.{{if .collected}} Give the buyer their cash back yourself.{{end}}{{else if .demo}}Its stock goes back on the shelf. A demo order took no money.{{else}}Stock that hasn't shipped goes back on the shelf. Refund the buyer in Stripe yourself.{{end}} Cancelling can't be undone.">
+          {{range .statuses}}<option value="{{.value}}" {{if .selected}}selected{{end}}>{{.label}}</option>{{end}}
+        </select>
+      </label>
+      <p class="hint">{{if .cod}}Confirmed: to ship. Fulfilled: handed to the courier.{{else}}Paid: to ship. Fulfilled: shipped.{{end}} Cancelled is final.</p>
+      {{else}}
+      <p class="hint">This order is cancelled.</p>
+      {{end}}
+
+      {{if .cod}}
+      <div class="cash-box {{if .collected}}is-collected{{else if eq .status "cancelled"}}is-void{{end}}">
+        <div>
+          {{if .collected}}
+          <strong>Cash collected: {{.total}}</strong>
+          <span class="muted">Marked on {{.collectedOn}}.{{if eq .status "cancelled"}} The order was cancelled afterwards: give the buyer their cash back.{{end}}</span>
+          {{else if eq .status "cancelled"}}
+          <strong>No cash to collect</strong>
+          <span class="muted">The order was cancelled before the courier took any money.</span>
+          {{else}}
+          <strong>Cash to collect: {{.total}}</strong>
+          <span class="muted">Mark it once the courier hands you the money.</span>
+          {{end}}
+        </div>
+        {{if ne .status "cancelled"}}
+        <button type="button" class="zen-button" data-size="sm" data-appearance="main" {{if .collected}}data-level="secondary" data-variant="secondary"{{else}}data-level="positive" data-variant="positive"{{end}}
+          hx-post="/admin/orders/{{.id}}/collected" hx-vals='{"collected": "{{if .collected}}false{{else}}true{{end}}"}' hx-target="#order-panel" hx-disabled-elt="this">
+          <span class="zen-button__label zen-type-button-label-s">{{if .collected}}Undo{{else}}Mark cash collected{{end}}</span>
+        </button>
+        {{end}}
+      </div>
+      {{end}}
+      {{if .stripeUrl}}<a class="zen-link zen-type-body-small-medium" data-tone="hyperlink" data-underline="hover" href="{{.stripeUrl}}" target="_blank" rel="noopener">See the payment in Stripe</a>{{end}}
+    </div></section>
+
+    <section class="zen-card panel" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+      <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Customer</h2>
+      <dl class="facts">
+        <div><dt>Name</dt><dd>{{if .name}}{{.name}}{{else}}—{{end}}</dd></div>
+        <div><dt>Email</dt><dd>{{if .email}}<a href="mailto:{{.email}}">{{.email}}</a>{{else}}—{{end}}</dd></div>
+        {{if .phone}}<div><dt>Phone</dt><dd><a href="tel:{{.phone}}">{{.phone}}</a></dd></div>{{end}}
+        <div><dt>Ship to</dt><dd>{{if .shipTo}}{{.shipTo}}{{else}}—{{end}}</dd></div>
+      </dl>
+    </div></section>
+  </div>
+</div>
+{{end}}
+
+<section class="zen-card panel" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+  <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">History</h2>
+  {{if .history}}
+  <ol class="timeline">{{range .history}}<li><span class="muted">{{.date}} · {{.actor}}</span><span>{{.detail}}</span></li>{{end}}</ol>
+  {{else}}<p class="hint">Nothing recorded yet.</p>{{end}}
+</div></section>

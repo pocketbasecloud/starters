@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin · {{.site}}</title>
+  <link rel="stylesheet" href="{{.assets.zen}}">
+  <link rel="stylesheet" href="{{.assets.style}}">
+  <link rel="stylesheet" href="{{.assets.admin_css}}">
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}],"historyEnabled":false}'>
+  {{template "scripts" .}}
+  <link rel="modulepreload" href="{{.assets.pocketbase}}">
+  <link rel="modulepreload" href="{{.assets.messages}}">
+  <script type="module" src="{{.assets.admin}}"></script>
+</head>
+<body>
+  <div class="zen-provider site admin-site" data-paint="true" data-component-theme="brand-s1">
+    <template id="alert-icon">{{template "icon-alert"}}</template>
+
+    <main id="signin" class="auth" hidden>
+      <div class="zen-card auth-card" data-tone="shadow" data-spacing="large"><div class="zen-card__content">
+        <div class="auth-heading">
+          <span class="mark" aria-hidden="true"></span>
+          <h1 class="zen-text zen-heading zen-type-heading-2" data-tone="strongest">{{.site}} admin</h1>
+          <p class="zen-text zen-type-body-base-regular" data-tone="base">Sign in with your PocketBase superuser account, the one you use at <a class="zen-link" data-tone="hyperlink" data-underline="always" href="/_/">/_/</a>.</p>
+        </div>
+        <form id="signin-form" class="stack">
+          <label class="field"><span>Email</span><input name="email" type="email" autocomplete="username" required></label>
+          <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+          <div class="error-slot"></div>
+          <button type="submit" class="zen-button" data-size="lg" data-appearance="main" data-level="primary" data-variant="primary"><span class="zen-button__label zen-type-button-label-l">Sign in</span></button>
+        </form>
+        <form id="otp-form" class="stack" hidden>
+          <p class="zen-text zen-type-body-base-regular" data-tone="base">We emailed a one-time code to <strong id="otp-email"></strong>. Enter it to finish signing in.</p>
+          <label class="field"><span>One-time code</span><input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+          <div class="error-slot"></div>
+          <button type="submit" class="zen-button" data-size="lg" data-appearance="main" data-level="primary" data-variant="primary"><span class="zen-button__label zen-type-button-label-l">Continue</span></button>
+          <button type="button" id="otp-back" class="link-button">Use another account</button>
+        </form>
+      </div></div>
+    </main>
+
+    <div id="admin" class="admin" hidden>
+      <aside class="admin-side">
+        <a class="brand admin-brand" href="/admin"><span class="mark" aria-hidden="true"></span><span class="brand-name">{{.site}}</span></a>
+        <nav class="admin-nav" aria-label="Admin">
+          <a href="/admin" data-match="exact">{{template "icon-lightning"}}<span>Overview</span></a>
+          <a href="/admin/orders">{{template "icon-bag"}}<span>Orders</span></a>
+          <a href="/admin/products">{{template "icon-stars"}}<span>Products</span></a>
+          <a href="/admin/settings">{{template "icon-sliders"}}<span>Settings</span></a>
+        </nav>
+        <div class="admin-side-foot">
+          <a class="admin-out" href="/" target="_blank" rel="noopener">{{template "icon-external"}}<span>View shop</span></a>
+          <a class="admin-out" href="/_/" target="_blank" rel="noopener">{{template "icon-external"}}<span>PocketBase</span></a>
+          <span id="who" class="admin-who"></span>
+          <button id="signout" type="button" class="zen-button" data-size="sm" data-appearance="main" data-level="secondary" data-variant="secondary"><span class="zen-button__icon" aria-hidden="true">{{template "icon-log-out"}}</span><span class="zen-button__label zen-type-button-label-s">Sign out</span></button>
+        </div>
+      </aside>
+      <main class="admin-main">
+        <div id="admin-error" class="error-slot"></div>
+        <div id="admin-view"><p class="admin-loading">Loading…</p></div>
+      </main>
+    </div>
+
+    <div id="admin-progress" class="admin-progress" hidden></div>
+    <div class="zen-toast-layer" data-placement="bottom-right">
+      <div id="toasts" class="zen-toast-stack" data-placement="bottom-right" data-empty="true" role="status" aria-live="polite"></div>
+    </div>
+    <template id="toast-icon">{{template "icon-check-circle"}}</template>
+    <template id="close-icon">{{template "icon-close"}}</template>
+
+    {{/* Asks before a change that can't be undone. admin.js fills it from the element's hx-confirm (the text) and data-confirm-* (the title and buttons). */}}
+    <dialog id="confirm" class="admin-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <form method="dialog" class="zen-dialog" data-tone="negative">
+        <div class="zen-dialog__content">
+          <div class="zen-dialog__heading">
+            <span class="zen-dialog__icon" aria-hidden="true">{{template "icon-alert"}}</span>
+            <h2 id="confirm-title" class="zen-dialog__title zen-type-heading-4"></h2>
+          </div>
+          <p id="confirm-text" class="zen-dialog__description zen-type-body-base-regular"></p>
+        </div>
+        <div class="zen-dialog__actions admin-dialog-actions">
+          <button value="no" class="zen-button" data-size="md" data-appearance="main" data-level="secondary" data-variant="secondary"><span id="confirm-no" class="zen-button__label zen-type-button-label-m">Cancel</span></button>
+          <button value="yes" class="zen-button" data-size="md" data-appearance="main" data-level="danger" data-variant="danger"><span id="confirm-yes" class="zen-button__label zen-type-button-label-m">Continue</span></button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+</body>
+</html>

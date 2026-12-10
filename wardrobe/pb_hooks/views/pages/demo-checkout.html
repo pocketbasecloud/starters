@@ -1,39 +1,41 @@
 {{define "content"}}
-<div class="wrap demo-pay">
+<div class="wrap checkout-page">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/cart?back={{.order.id}}">Cart</a><span aria-hidden="true">/</span><span aria-current="page">Checkout</span></nav>
-  <div class="demo-pay-head">
+  <div class="checkout-head">
     <span class="eyebrow">Demo checkout</span>
     <h1 class="page-title">Pay for order #{{.order.number}}</h1>
   </div>
   <p class="demo-note">{{template "icon-alert"}}<span>This page stands in for Stripe Checkout because the shop has no Stripe key yet. <strong>No card is needed and no money is taken.</strong></span></p>
-  <div class="demo-pay-grid">
-    <form class="order-card demo-form" hx-post="/demo/pay/{{.order.id}}" hx-disabled-elt="find button">
+  <div class="checkout-grid">
+    <form class="order-card checkout-form" hx-post="/demo/pay/{{.order.id}}" hx-disabled-elt="find button" novalidate data-check>
       {{template "honeypot.html"}}
       <h2>Contact</h2>
-      <label class="demo-field"><span>Email</span><input type="email" name="email" value="{{.buyer.email}}" required maxlength="254" autocomplete="email"></label>
-      <label class="demo-field"><span>Full name</span><input name="name" value="{{.buyer.name}}" required maxlength="200" autocomplete="name"></label>
+      <label class="checkout-field"><span>Email</span><input type="email" name="email" value="{{.buyer.email}}" required maxlength="254" autocomplete="email" data-error="Enter an email address, such as alex@example.com."></label>
+      <label class="checkout-field"><span>Full name</span><input name="name" value="{{.buyer.name}}" required maxlength="200" autocomplete="name" data-error="Enter your full name."></label>
       {{if .shipping}}
       <h2>Shipping address</h2>
-      <label class="demo-field"><span>Street</span><input name="line1" value="{{.buyer.line1}}" required maxlength="200" autocomplete="address-line1"></label>
-      <div class="demo-row">
-        <label class="demo-field"><span>City</span><input name="city" value="{{.buyer.city}}" required maxlength="100" autocomplete="address-level2"></label>
-        <label class="demo-field"><span>Postal code</span><input name="postal_code" value="{{.buyer.postal_code}}" maxlength="20" autocomplete="postal-code"></label>
+      <label class="checkout-field"><span>Street</span><input name="line1" value="{{.buyer.line1}}" required maxlength="200" autocomplete="address-line1" data-error="Enter the street and number to deliver to."></label>
+      <div class="checkout-row">
+        <label class="checkout-field"><span>City</span><input name="city" value="{{.buyer.city}}" required maxlength="100" autocomplete="address-level2" data-error="Enter the city to deliver to."></label>
+        <label class="checkout-field"><span>Postal code</span><input name="postal_code" value="{{.buyer.postal_code}}" maxlength="20" autocomplete="postal-code"></label>
       </div>
-      <label class="demo-field"><span>Country</span>
+      <label class="checkout-field"><span>Country</span>
         <select name="country" autocomplete="country">{{range .countries}}<option value="{{.code}}" {{if .selected}}selected{{end}}>{{.name}}</option>{{end}}</select>
       </label>
       {{end}}
       <h2>Payment</h2>
       <p class="demo-card">{{template "icon-lock"}}<span>Demo card · nothing is charged</span></p>
-      <button type="submit" name="action" value="pay" class="btn btn-dark btn-block">Pay {{.order.total}}</button>
+      <button type="submit" name="action" value="pay" class="btn btn-dark btn-block" data-busy="Paying…">Pay {{.order.total}}</button>
       <button type="submit" name="action" value="decline" class="btn btn-ghost btn-block" formnovalidate>Try a declined card</button>
       {{/* Below the buttons, so a message never pushes Pay under a second click. */}}
       <div id="pay-error" class="error-slot"></div>
-      <a class="link-button demo-back" href="/cart?back={{.order.id}}">{{template "icon-arrow-left"}} Back to cart</a>
-      <p class="muted small">Your items are held for {{.minutes}} minutes. Store owner: set <code>STRIPE_SECRET_KEY</code> to take real payments through Stripe.</p>
+      <a class="link-button checkout-back" href="/cart?back={{.order.id}}">{{template "icon-arrow-left"}} Back to cart</a>
+      <p class="muted small">Your items are held for {{.minutes}} minutes. Store owner: connect Stripe in the admin's Settings to take real payments.</p>
     </form>
-    <aside class="order-card">
-      <h2>Order summary</h2>
+    <aside class="order-card summary-card">
+      <details class="summary-fold" open>
+      <summary><h2>Order summary</h2><span class="summary-fold-hint"><span class="summary-fold-total">{{.order.total}}</span>{{template "icon-chevron-down"}}</span></summary>
+      <div class="summary-body">
       <ul class="order-items">
         {{range .order.items}}<li>
           <span class="order-thumb">{{if .image}}<img src="{{.image}}" alt="">{{end}}<span class="order-qty">{{.quantity}}</span></span>
@@ -44,6 +46,8 @@
       <div class="summary-line"><span>Subtotal</span><span>{{.order.subtotal}}</span></div>
       <div class="summary-line"><span>Shipping</span><span>{{.order.shipping}}</span></div>
       <div class="summary-line summary-total"><span>Total</span><strong>{{.order.total}}</strong></div>
+      </div>
+      </details>
     </aside>
   </div>
 </div>

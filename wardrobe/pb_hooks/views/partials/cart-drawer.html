@@ -1,5 +1,5 @@
 <div class="drawer-head">
-  <h2>Your cart{{if .basket.count}} <span class="muted">({{.basket.count}})</span>{{end}}</h2>
+  <h2 id="drawer-title">Your cart{{if .basket.count}} <span class="muted">({{.basket.count}})</span>{{end}}</h2>
   <button type="button" class="icon-button" data-close-cart aria-label="Close cart">{{template "icon-close"}}</button>
 </div>
 <div id="drawer-cart" class="drawer-content">
@@ -8,7 +8,7 @@
   <ul class="drawer-lines">
     {{range .basket.lines}}
     <li class="drawer-line">
-      <a class="drawer-thumb" href="/products/{{.slug}}">{{if .thumb}}<img src="{{.thumb}}" alt="">{{else}}{{template "tile.html" .}}{{end}}</a>
+      <a class="drawer-thumb" href="/products/{{.slug}}" tabindex="-1" aria-hidden="true">{{if .thumb}}<img src="{{.thumb}}" alt="">{{else}}{{template "tile.html" .}}{{end}}</a>
       <div class="drawer-info">
         <a class="drawer-name" href="/products/{{.slug}}">{{.name}}</a>
         <span class="muted">{{.color}} / {{.size}}</span>
@@ -16,11 +16,11 @@
         {{if .short}}<span class="stock-warning">{{if .stock}}Only {{.stock}} left. Lower the quantity to check out.{{else}}Sold out. Remove it to check out.{{end}}</span>{{end}}
         <div class="drawer-actions">
           <div class="qty qty-sm">
-            <button type="button" class="qty-btn" aria-label="Decrease quantity" hx-patch="/cart/items/{{.variant}}" hx-vals='{"quantity": "{{.minus}}", "view": "drawer"}' hx-target="#drawer-body" hx-swap="innerHTML">{{template "icon-minus"}}</button>
+            <button type="button" class="qty-btn" id="drawer-minus-{{.variant}}" aria-label="One fewer {{.name}}, {{.color}} / {{.size}}" {{if le .quantity 1}}disabled{{end}} data-announce="{{.name}}, {{.color}} / {{.size}}: {{.minus}} in your cart." hx-patch="/cart/items/{{.variant}}" hx-vals='{"quantity": "{{.minus}}", "view": "drawer"}' hx-target="#drawer-body" hx-swap="innerHTML">{{template "icon-minus"}}</button>
             <span class="qty-value">{{.quantity}}</span>
-            <button type="button" class="qty-btn" aria-label="Increase quantity" {{if not .canAdd}}disabled{{end}} hx-patch="/cart/items/{{.variant}}" hx-vals='{"quantity": "{{.plus}}", "view": "drawer"}' hx-target="#drawer-body" hx-swap="innerHTML">{{template "icon-plus"}}</button>
+            <button type="button" class="qty-btn" id="drawer-plus-{{.variant}}" aria-label="One more {{.name}}, {{.color}} / {{.size}}" {{if not .canAdd}}disabled{{end}} data-announce="{{.name}}, {{.color}} / {{.size}}: {{.plus}} in your cart." hx-patch="/cart/items/{{.variant}}" hx-vals='{"quantity": "{{.plus}}", "view": "drawer"}' hx-target="#drawer-body" hx-swap="innerHTML">{{template "icon-plus"}}</button>
           </div>
-          <button type="button" class="link-button" hx-patch="/cart/items/{{.variant}}" hx-vals='{"quantity": "0", "view": "drawer"}' hx-target="#drawer-body" hx-swap="innerHTML">Remove</button>
+          <button type="button" class="link-button" id="drawer-remove-{{.variant}}" aria-label="Remove {{.name}}, {{.color}} / {{.size}}" data-announce="Removed {{.name}}, {{.color}} / {{.size}}." hx-patch="/cart/items/{{.variant}}" hx-vals='{"quantity": "0", "view": "drawer"}' hx-target="#drawer-body" hx-swap="innerHTML">Remove</button>
         </div>
       </div>
       <span class="drawer-total">{{.lineTotal}}</span>
@@ -36,14 +36,18 @@
 </div>
 {{if .basket.lines}}
 <div class="drawer-foot">
-  <div class="summary-line"><span>Subtotal</span><strong>{{.basket.subtotal}}</strong></div>
+  <div class="summary-line"><span>Subtotal</span><strong data-sum="Subtotal">{{.basket.subtotal}}</strong></div>
   <div class="summary-line muted"><span>Shipping</span><span>{{.basket.shipping}}</span></div>
   <p class="muted small">Prices include taxes where applicable. Items are held for 30 minutes while you pay.</p>
   <div id="cart-error"></div>
+  {{if and .cart.page (not .basket.blocked)}}
+  <a class="btn btn-dark btn-block" href="/checkout">{{template "icon-lock"}} Check out · {{.basket.total}}</a>
+  {{else}}
   <form hx-post="/checkout" hx-disabled-elt="find button">
     {{template "honeypot.html"}}
     <button type="submit" class="btn btn-dark btn-block" {{if .basket.blocked}}disabled{{end}}>{{template "icon-lock"}} Check out · {{.basket.total}}</button>
   </form>
+  {{end}}
   <a class="btn btn-ghost btn-block" href="/cart">View cart</a>
 </div>
 {{end}}

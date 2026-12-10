@@ -1,0 +1,7 @@
+<tr class="zen-table__row" id="variant-{{.id}}" hx-patch="/admin/variants/{{.id}}" hx-trigger="change" hx-include="closest tr" hx-target="this" hx-swap="outerHTML">
+  <td class="zen-table__cell" data-align="left"><span class="variant-color"><input type="color" name="color_hex" value="{{.hex}}" aria-label="Swatch of {{.color}} {{.size}}"><input class="cell-input" name="color" value="{{.color}}" maxlength="40" required aria-label="Colour"></span></td>
+  <td class="zen-table__cell" data-align="left"><input class="cell-input size-input" name="size" value="{{.size}}" maxlength="20" required aria-label="Size of {{.color}}"></td>
+  <td class="zen-table__cell hide-sm" data-align="left"><input class="cell-input sku-input" name="sku" value="{{.sku}}" maxlength="64" aria-label="SKU of {{.color}} {{.size}}"></td>
+  <td class="zen-table__cell" data-align="right"><span class="stock-cell"><input class="cell-input stock-input-sm{{if .out}} is-out{{else if .low}} is-low{{end}}" name="stock" type="number" min="0" max="100000" step="1" value="{{.stock}}" aria-label="Stock of {{.color}} {{.size}}"></span></td>
+  <td class="zen-table__cell" data-align="right"><button type="button" class="icon-button" aria-label="Delete {{.color}} {{.size}}" hx-delete="/admin/variants/{{.id}}" hx-target="#variants" hx-swap="innerHTML" data-confirm-title="Delete {{.color}} / {{.size}}?" data-confirm-yes="Delete size" data-confirm-no="Keep it" hx-confirm="Its stock goes with it. Past orders keep their details.">{{template "icon-trash"}}</button></td>
+</tr>

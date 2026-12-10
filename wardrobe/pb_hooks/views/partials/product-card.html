@@ -11,8 +11,8 @@
     </span>
     <span class="card-body">
       <span class="card-title">{{.name}}</span>
-      <span class="card-price">{{if .compareAt}}<s>{{.compareAt}}</s> <span class="sale-price">{{.price}}</span>{{else}}{{.price}}{{end}}</span>
-      {{if .swatches}}<span class="dots" aria-label="{{len .swatches}} colours">{{range .swatches}}<span class="dot" style="--swatch: {{.hex}}" title="{{.name}}"></span>{{end}}{{if .moreColors}}<span class="more">+{{.moreColors}}</span>{{end}}</span>{{end}}
+      <span class="card-price">{{if .compareAt}}<s><span class="zen-visually-hidden">Was </span>{{.compareAt}}</s> <span class="sale-price"><span class="zen-visually-hidden">now </span>{{.price}}</span>{{else}}{{.price}}{{end}}</span>
+      {{if .swatches}}<span class="dots"><span class="zen-visually-hidden">Colours: {{range $i, $s := .swatches}}{{if $i}}, {{end}}{{$s.name}}{{end}}{{if .moreColors}} and {{.moreColors}} more{{end}}</span>{{range .swatches}}<span class="dot" style="--swatch: {{.hex}}" title="{{.name}}" aria-hidden="true"></span>{{end}}{{if .moreColors}}<span class="more" aria-hidden="true">+{{.moreColors}}</span>{{end}}</span>{{end}}
       {{if and .low (not .soldOut)}}<span class="card-low">Low stock</span>{{end}}
     </span>
   </a>

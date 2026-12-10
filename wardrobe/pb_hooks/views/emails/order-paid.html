@@ -1,10 +1,14 @@
 <p>Hi{{if .name}} {{.name}}{{end}},</p>
-<p>Thanks for shopping with {{.site}}. Order <strong>#{{.number}}</strong> is paid and we're getting it ready.</p>
+{{if .cod}}<p>Thanks for shopping with {{.site}}. Order <strong>#{{.number}}</strong> is confirmed and we're getting it ready. You pay <strong>{{.total}}</strong> in cash when it arrives.</p>
+{{else}}<p>Thanks for shopping with {{.site}}. Order <strong>#{{.number}}</strong> is paid and we're getting it ready.</p>{{end}}
 <table cellpadding="6" cellspacing="0" style="border-collapse: collapse;">
   {{range .items}}<tr><td>{{.quantity}} × {{.name}}{{if .option}} ({{.option}}){{end}}</td><td align="right">{{.total}}</td></tr>{{end}}
   <tr><td>Shipping</td><td align="right">{{.shipping}}</td></tr>
+  {{with .codFee}}<tr><td>Cash on delivery fee</td><td align="right">{{.}}</td></tr>{{end}}
   <tr><td><strong>Total</strong></td><td align="right"><strong>{{.total}}</strong></td></tr>
 </table>
 {{if .shipTo}}<p>We'll ship to: {{.shipTo}}</p>{{end}}
+{{if and .cod .phone}}<p>The courier calls {{.phone}} if they can't find you.</p>{{end}}
+{{if .cod}}{{with .codNote}}<p>{{.}}</p>{{end}}{{end}}
 <p>Questions? Just reply to this email.</p>
 <p>{{.site}}</p>

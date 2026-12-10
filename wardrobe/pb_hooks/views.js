@@ -4,6 +4,7 @@ const http = require(`${__hooks}/lib/http.js`);
 const orders = require(`${__hooks}/lib/orders.js`);
 const settings = require(`${__hooks}/lib/settings.js`);
 const sizes = require(`${__hooks}/lib/sizes.js`);
+const assets = require(`${__hooks}/lib/assets.js`);
 
 const VIEWS = `${__hooks}/views`;
 const PARTIALS = [
@@ -25,7 +26,9 @@ const PARTIALS = [
   "partials/cart-drawer.html",
   "partials/free-shipping.html",
   "partials/newsletter.html",
+  "partials/promises.html",
   "icons.html",
+  "scripts.html",
 ];
 const LIMIT = 60;
 const SORTS = {
@@ -37,8 +40,8 @@ const SORTS = {
 const MAX_SWATCHES = 5;
 const FALLBACK_HEX = "#d9d4cc";
 const STATUS_POLLS = 60;
-const STATUS_TONES = { pending: "neutral", paid: "green", fulfilled: "blue", cancelled: "neutral" };
-// Names for the demo checkout's country list; any other code shows as itself.
+const STATUS_TONES = { pending: "neutral", paid: "green", confirmed: "green", fulfilled: "blue", cancelled: "neutral" };
+// Names for the checkout's country list; any other code shows as itself.
 const COUNTRIES = { AU: "Australia", AT: "Austria", BE: "Belgium", CA: "Canada", CH: "Switzerland", DE: "Germany", DK: "Denmark", ES: "Spain", FI: "Finland", FR: "France", GB: "United Kingdom", IE: "Ireland", IT: "Italy", JP: "Japan", NL: "Netherlands", NO: "Norway", NZ: "New Zealand", PT: "Portugal", SE: "Sweden", SG: "Singapore", US: "United States", VN: "Vietnam" };
 const POLICY_LINKS = [
   { slug: "shipping", name: "Shipping" },
@@ -68,8 +71,41 @@ function safeHex(value) {
   return /^#[0-9a-fA-F]{6}$/.test(value || "") ? value.toLowerCase() : FALLBACK_HEX;
 }
 
+// PocketBase turns WebP photos into PNG thumbnails, which are several times larger than the photo
+// itself: a 58 KB WebP becomes a 224 KB card and a 620 KB product photo. So a WebP photo that is
+// already small is sent as it is, at every size; it is then also one file in the browser's
+// cache instead of three. Bigger WebP photos and other formats keep their thumbnails.
+const SMALL_PHOTO = 250 * 1024;
+const HERO_IMAGE = "/samples/hero.webp";
+
+// Size in bytes of a stored file, kept in the app store (shared by all hook workers). File names
+// are unique and never reused, so a size never goes stale. -1 when it can't be read (not kept,
+// so the next page tries again).
+function storedSize(record, file) {
+  const key = `wardrobe.size.${record.baseFilesPath()}/${file}`;
+  const store = $app.store();
+  if (store.has(key)) return store.get(key);
+  let size = -1;
+  let fs = null;
+  try {
+    fs = $app.newFilesystem();
+    size = Number(fs.attributes(`${record.baseFilesPath()}/${file}`).size);
+  } catch {
+    size = -1;
+  } finally {
+    if (fs) fs.close();
+  }
+  if (size >= 0) store.set(key, size);
+  return size;
+}
+
 function imageUrl(record, file, thumb) {
-  return `/api/files/${record.collection().id}/${record.id}/${encodeURIComponent(file)}?thumb=${thumb}`;
+  const url = `/api/files/${record.collection().id}/${record.id}/${encodeURIComponent(file)}`;
+  if (/\.webp$/i.test(file)) {
+    const size = storedSize(record, file);
+    if (size > 0 && size <= SMALL_PHOTO) return url;
+  }
+  return `${url}?thumb=${thumb}`;
 }
 
 function shots(record, files) {
@@ -209,23 +245,47 @@ function freeShipping(subtotal, store) {
   return { threshold: money(threshold), remaining: money(remaining), reached: remaining === 0, percent: Math.min(100, Math.round((subtotal / threshold) * 100)) };
 }
 
+// `page`: the cart's button opens the shop's checkout page (to choose cash on delivery)
+// instead of going straight to Stripe.
 function cartState(e, current) {
   const lines = current || cart.read(e);
-  return { enabled: http.checkoutOn(), count: lines.reduce((sum, line) => sum + line.quantity, 0) };
+  const ways = http.payments();
+  return { enabled: ways.stripe || ways.cod || ways.demo, page: ways.cod, count: lines.reduce((sum, line) => sum + line.quantity, 0) };
+}
+
+// What the home and product pages promise a buyer: the store's shipping note, returns, and how
+// they can pay. Only ways this shop takes orders right now are named, and the returns line gives
+// way when the note already speaks of returns.
+function promises(store, ways) {
+  const note = String(store.shipping_note || "").trim();
+  const list = [];
+  if (note) list.push({ icon: "truck", text: note });
+  if (/return/i.test(note)) list.push({ icon: "clock", text: "Orders leave within two business days" });
+  else list.push({ icon: "return", text: "Free returns within 30 days", href: "/policies/returns" });
+  const card = ways.stripe || ways.demo;
+  if (card && ways.cod) list.push({ icon: "lock", text: "Pay by card with Stripe, or cash on delivery" });
+  else if (card) list.push({ icon: "lock", text: "Secure checkout with Stripe. We never see your card." });
+  else if (ways.cod) list.push({ icon: "lock", text: "Pay in cash when your order arrives" });
+  return list;
 }
 
 function page(e, name, meta, data) {
+  const store = settings.current();
+  const ways = http.payments();
   return render(["layout.html", `pages/${name}.html`, ...PARTIALS], {
     ...data,
     meta: { description: "", image: "", ...meta },
     site: siteName(),
     year: new Date().getFullYear(),
-    store: settings.current(),
+    store,
     demo: demo.active(),
+    payments: ways,
+    promises: promises(store, ways),
     cart: cartState(e, data.cartLines),
     nav: navCategories(),
     query: meta.query || "",
     policies: POLICY_LINKS,
+    assets: assets.links(),
   });
 }
 
@@ -424,6 +484,8 @@ function cartData(e, current) {
     freeShippingGap: store.free_shipping_over > 0 && shipping > 0 ? money(store.free_shipping_over - subtotal) : "",
     freeShipping: freeShipping(subtotal, store),
     total: money(subtotal + shipping),
+    // Subtotal plus shipping in minor units, for the cash-on-delivery limits and fee.
+    amount: subtotal + shipping,
     blocked,
   };
 }
@@ -432,15 +494,23 @@ function orderData(order) {
   const items = orders.itemsOf($app, order);
   const status = order.getString("status");
   const currency = order.getString("currency");
+  const cod = orders.isCod(order);
+  const collected = cod && order.getString("collected") !== "";
   return {
     id: order.id,
     number: orders.number(order),
     email: order.getString("email"),
     name: order.getString("name"),
+    phone: order.getString("phone"),
+    cod,
+    collected,
+    collectedOn: collected ? order.getDateTime("collected").time().format("Jan 2, 2006") : "",
+    payment: order.getBool("demo") ? "Demo" : cod ? "Cash on delivery" : "Card",
     shipTo: order.getString("ship_to"),
     date: order.getDateTime("created").time().format("Jan 2, 2006"),
     subtotal: settings.money(order.getInt("subtotal"), currency),
     shipping: order.getInt("shipping") === 0 ? "Free" : settings.money(order.getInt("shipping"), currency),
+    codFee: order.getInt("cod_fee") > 0 ? settings.money(order.getInt("cod_fee"), currency) : "",
     total: settings.money(order.getInt("total"), currency),
     items: items.map((item) => ({
       image: itemImage(item),
@@ -455,8 +525,15 @@ function orderData(order) {
     tone: STATUS_TONES[status] || "neutral",
     final: status === "cancelled",
     demo: order.getBool("demo"),
-    statuses: orders.STAFF_STATUSES.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1), selected: value === status })),
+    statuses: orders.statusesFor(order).map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1), selected: value === status })),
   };
+}
+
+// For the buyer's own views of an order (thanks page, receipt): adds the shop's note for cash
+// buyers, such as "The courier calls before delivery". Kept out of orderData, which order lists use.
+function buyerOrderData(order) {
+  const data = orderData(order);
+  return data.cod ? { ...data, codNote: settings.current().cod_note } : data;
 }
 
 function itemImage(item) {
@@ -487,13 +564,14 @@ const POLICIES = {
     ],
   }),
   "size-guide": () => ({ heading: "Size guide", sizeGuide: true, paragraphs: ["Measurements are body measurements in centimetres. Between sizes? Size up for a relaxed fit."] }),
-  privacy: () => ({
+  privacy: (store, ways) => ({
     heading: "Privacy",
     paragraphs: [
       "We keep only what we need to ship your order: your name, email and shipping address.",
-      "Payments are handled by Stripe. Your card details never reach this shop.",
+      ways.stripe || ways.demo ? "Card payments are handled by Stripe. Your card details never reach this shop." : "",
+      ways.cod ? "For cash on delivery we also keep your phone number, so the courier can reach you." : "",
       "The newsletter is only for people who sign up. Ask us and we take your email off the list.",
-    ],
+    ].filter(Boolean),
   }),
 };
 
@@ -530,6 +608,9 @@ function orderById(id) {
 module.exports = {
   shopUrl,
 
+  // Shared with admin-views.js.
+  shared: { siteName, money, safeHex, shots, colorPhotosFor, productShots, orderData, COUNTRIES, STATUS_TONES },
+
   home(e, query) {
     const store = settings.current();
     const catalog = withCount(catalogData(query));
@@ -537,8 +618,10 @@ module.exports = {
     return page(e, "home", { title: searching ? `Search: ${catalog.q} · ${siteName()}` : siteName(), description: store.tagline, query: catalog.q }, {
       catalog,
       searching,
-      hero: { image: "/samples/hero.webp", eyebrow: "New season", title: store.tagline || siteName() },
+      hero: { image: HERO_IMAGE, eyebrow: "New season", title: store.tagline || siteName() },
       tiles: searching ? [] : categoryTiles(),
+      // The hero photo is a CSS background, which the browser finds late; fetch it with the page.
+      preload: searching ? [] : [HERO_IMAGE],
     });
   },
 
@@ -607,7 +690,7 @@ module.exports = {
   },
 
   cartPanel(e, current) {
-    return fragment("cart-panel", { basket: cartData(e, current), cart: cartState(e, current) });
+    return fragment("cart-panel", { basket: cartData(e, current), cart: cartState(e, current), payments: http.payments() });
   },
 
   cartLink(e) {
@@ -621,12 +704,13 @@ module.exports = {
   policy(e, slug) {
     const build = POLICIES[slug];
     if (!build) return null;
-    const policy = build(settings.current());
+    const policy = build(settings.current(), http.payments());
     return page(e, "policy", { title: `${policy.heading} · ${siteName()}` }, { policy });
   },
 
-  newsletter(state) {
-    return fragment("newsletter", { state });
+  // `typed`: what the buyer typed, shown again when it isn't a valid address.
+  newsletter(state, typed) {
+    return fragment("newsletter", { state, typed: typed || "" });
   },
 
   error(text) {
@@ -636,25 +720,55 @@ module.exports = {
   thanks(e, orderId) {
     const order = orderById(orderId);
     // The route has just cleared the cart cookie, but this request still carries it: show the cart as empty.
-    return page(e, "thanks", { title: `Thank you · ${siteName()}` }, { order: order ? orderData(order) : null, poll: statusPoll(0), cartLines: orderId ? [] : undefined });
+    return page(e, "thanks", { title: `Thank you · ${siteName()}` }, { order: order ? buyerOrderData(order) : null, poll: statusPoll(0), cartLines: orderId ? [] : undefined });
   },
 
   orderStatus(orderId, attempt) {
     const order = orderById(orderId);
-    return order ? fragment("order-status", { order: orderData(order), poll: statusPoll(attempt) }) : "";
+    return order ? fragment("order-status", { order: buyerOrderData(order), poll: statusPoll(attempt) }) : "";
   },
 
+  // The email a buyer gets once an order is paid by card or placed for cash on delivery.
   receiptEmail(orderId) {
     const order = orderById(orderId);
     // A demo order took no money and its email may be anyone's: never send it a receipt.
     if (!order || order.getBool("demo") || !order.getString("email")) return null;
-    const data = orderData(order);
+    const data = buyerOrderData(order);
     return {
       to: data.email,
       name: data.name,
       subject: `Order #${data.number} is confirmed`,
       html: render(["emails/order-paid.html"], { ...data, site: siteName() }),
     };
+  },
+
+  // `cod`: what cash on delivery costs this cart and whether it can be used (the order limits);
+  // its country list holds only the countries that take cash.
+  checkoutPage(e) {
+    const store = settings.current();
+    const ways = http.payments();
+    const basket = cartData(e);
+    const cash = settings.codFor(store, basket.amount);
+    const shipping = store.ship_countries.length > 0;
+    const codCountries = settings.codCountries(store);
+    const names = codCountries.map((code) => COUNTRIES[code] || code);
+    return page(e, "checkout", { title: `Checkout · ${siteName()}` }, {
+      basket,
+      stripe: ways.stripe,
+      cod: {
+        ok: cash.ok,
+        reason: cash.reason,
+        fee: cash.fee > 0 ? money(cash.fee) : "",
+        total: money(basket.amount + cash.fee),
+        note: store.cod_note,
+        // "Vietnam and Singapore", when cash on delivery doesn't go everywhere the shop ships.
+        only: shipping && codCountries.length < store.ship_countries.length
+          ? (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0])
+          : "",
+      },
+      shipping,
+      countries: codCountries.map((code, index) => ({ code, name: COUNTRIES[code] || code, selected: index === 0 })),
+    });
   },
 
   demoCheckout(e, order) {
@@ -673,8 +787,12 @@ module.exports = {
     return page(e, "message", { title: `${heading} · ${siteName()}` }, { heading, text });
   },
 
-  notFound(e) {
-    return page(e, "message", { title: `Not found · ${siteName()}` }, { heading: "Product not found", text: "It may be sold out or no longer available." });
+  // `what`: "product" for a product that is gone; anything else is a page that doesn't exist.
+  notFound(e, what) {
+    const text = what === "product"
+      ? { heading: "This product isn't available", text: "It may be sold out or no longer in the shop. Have a look at what's new instead." }
+      : { heading: "Page not found", text: "The link may be old or mistyped. Search above, or have a look at what's new." };
+    return page(e, "message", { title: `Not found · ${siteName()}` }, { ...text, notFound: true });
   },
 
   staffPage(e) {
@@ -682,7 +800,8 @@ module.exports = {
   },
 
   staffOrders(status) {
-    const filter = orders.STATUSES.includes(status) ? "status = {:status}" : "status != 'pending'";
+    // "paid" is the "To fulfil" list: card orders that are paid and cash orders waiting to ship.
+    const filter = status === "paid" ? "(status = 'paid' || status = 'confirmed')" : orders.STATUSES.includes(status) ? "status = {:status}" : "status != 'pending'";
     const records = $app.findRecordsByFilter("orders", filter, "-created", 100, 0, { status });
     return fragment("order-rows", { orders: records.map(orderData) });
   },

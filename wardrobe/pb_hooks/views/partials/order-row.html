@@ -3,6 +3,7 @@
     <span class="zen-text zen-type-body-base-bold" data-tone="strongest">#{{.number}}</span>
     <span class="zen-badge" data-size="small" data-tone="{{.tone}}" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">{{.label}}</span></span>
     {{if .demo}}<span class="zen-badge" data-size="small" data-tone="orange" data-background="subtle" title="Placed in demo mode: no payment was taken. Don't ship it."><span class="zen-badge__text zen-type-body-small-medium">Demo</span></span>{{end}}
+    {{if .cod}}<span class="zen-badge" data-size="small" data-tone="{{if .collected}}green{{else}}orange{{end}}" data-background="subtle"><span class="zen-badge__text zen-type-body-small-medium">{{if .collected}}Cash collected{{else}}Cash on delivery{{end}}</span></span>{{end}}
     <span class="zen-text zen-type-body-small-regular" data-tone="light">{{.date}}</span>
   </div>
   <div class="order-detail">
@@ -10,12 +11,14 @@
       {{range .items}}<li class="zen-text zen-type-body-base-regular" data-tone="strongest">{{.quantity}} × {{.name}}{{if .option}} · {{.option}}{{end}}{{if .sku}} <span class="sku zen-type-body-small-regular">{{.sku}}</span>{{end}}</li>{{end}}
     </ul>
     {{if .shipTo}}<span class="zen-text zen-type-body-small-regular" data-tone="base">Ship to {{.shipTo}}</span>{{end}}
+    {{if .phone}}<a class="zen-link zen-type-body-small-regular" data-tone="hyperlink" data-underline="hover" href="tel:{{.phone}}">{{.phone}}</a>{{end}}
     {{if .email}}<a class="zen-link zen-type-body-small-regular" data-tone="hyperlink" data-underline="hover" href="mailto:{{.email}}">{{.email}}</a>{{end}}
   </div>
   <span class="zen-text zen-type-body-base-bold order-total" data-tone="strongest">{{.total}}</span>
   <label class="order-action"><span class="zen-visually-hidden">Status of order {{.number}}</span>
     <select class="sort-select zen-type-body-small-medium" name="status" hx-patch="/staff/orders/{{.id}}" hx-target="#order-{{.id}}" hx-swap="outerHTML" {{if .final}}disabled{{end}}
-      {{if eq .status "paid"}}hx-confirm="{{if .demo}}Cancelling puts its stock back. It was a demo order, so there is nothing to refund. Continue?{{else}}Cancelling a paid order puts its stock back. Refund the buyer in Stripe yourself. Continue?{{end}}"{{end}}>
+      {{if eq .status "paid"}}hx-confirm="{{if .demo}}Cancelling puts its stock back. It was a demo order, so there is nothing to refund. Continue?{{else}}Cancelling a paid order puts its stock back. Refund the buyer in Stripe yourself. Continue?{{end}}"{{end}}
+      {{if eq .status "confirmed"}}hx-confirm="Cancelling puts its stock back. Let the buyer know it won't arrive. Continue?"{{end}}>
       {{range .statuses}}<option value="{{.value}}" {{if .selected}}selected{{end}}>{{.label}}</option>{{end}}
     </select>
   </label>

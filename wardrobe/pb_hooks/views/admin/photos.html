@@ -1,0 +1,40 @@
+<section class="zen-card panel" data-tone="shadow" data-spacing="medium"><div class="zen-card__content">
+  <div class="panel-head">
+    <h2 class="zen-text zen-heading zen-type-heading-4" data-tone="strongest">Photos</h2>
+    <span class="zen-text zen-type-body-small-regular" data-tone="light">Up to 6 each, 5 MB per photo</span>
+  </div>
+  <div id="photos-error" class="error-slot"></div>
+  {{range .groups}}
+  <div class="photo-group">
+    <div class="photo-group-head"><strong>{{.label}}</strong><span class="muted">{{.hint}}</span></div>
+    {{if .photos}}
+    <ul class="photo-grid">
+      {{$color := .color}}
+      {{range $index, $photo := .photos}}
+      <li>
+        <a href="{{$photo.large}}" target="_blank" rel="noopener"><img src="{{$photo.thumb}}" alt="Photo {{$photo.number}}{{if $color}} of {{$color}}{{end}}"></a>
+        <span class="photo-actions">
+          {{if $index}}<form hx-post="/admin/products/{{$.product.id}}/photos/cover" hx-target="#photos"><input type="hidden" name="color" value="{{$color}}"><input type="hidden" name="file" value="{{$photo.file}}"><button type="submit" class="photo-button">Make first</button></form>{{else}}<span class="photo-first">First</span>{{end}}
+          <form hx-post="/admin/products/{{$.product.id}}/photos/remove" hx-target="#photos" data-confirm-title="Remove this photo?" data-confirm-yes="Remove photo" data-confirm-no="Keep it" hx-confirm="It leaves the shop and can't be brought back. Upload it again if you need it."><input type="hidden" name="color" value="{{$color}}"><input type="hidden" name="file" value="{{$photo.file}}"><button type="submit" class="photo-button" aria-label="Remove photo {{$photo.number}}">{{template "icon-trash"}}</button></form>
+        </span>
+      </li>
+      {{end}}
+    </ul>
+    {{end}}
+    {{if not .full}}
+    <form hx-post="/admin/products/{{$.product.id}}/photos" hx-target="#photos" hx-encoding="multipart/form-data" class="upload-form">
+      <input type="hidden" name="color" value="{{.color}}">
+      <label class="zen-dropzone upload-zone" data-extended="false" for="{{.inputId}}">
+        <svg class="zen-dropzone__dash" aria-hidden="true"><rect width="100%" height="100%"></rect></svg>
+        <span class="zen-dropzone__icon" aria-hidden="true">{{template "icon-plus"}}</span>
+        <span class="zen-dropzone__content">
+          <span class="zen-type-body-base-medium">Add photos{{if .color}} of {{.color}}{{end}}</span>
+          <span class="zen-dropzone__caption zen-type-body-small-regular" data-upload-caption>Drop them here or click to choose. JPEG, PNG, WebP or AVIF.</span>
+        </span>
+      </label>
+      <input id="{{.inputId}}" class="zen-visually-hidden" type="file" name="images" accept="image/jpeg,image/png,image/webp,image/avif" multiple data-submit-on-change>
+    </form>
+    {{end}}
+  </div>
+  {{end}}
+</div></section>
